@@ -1,0 +1,37 @@
+# Builds the Windows game and puts it on the Releases page.
+# To release a new version: raise "version" in desktop/package.json, then open Actions, Release, Run workflow.
+name: Release
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run build
+      - name: Check the game starts and plays
+        shell: pwsh
+        run: |
+          $env:ROOKWRATH_SHOT = "$env:RUNNER_TEMP\shot.png"
+          Start-Process desktop/out/win-unpacked/Rookwrath.exe -Wait
+          $r = Get-Content "$env:ROOKWRATH_SHOT.json" -Raw
+          $r
+          if ($r -notmatch '1\. e4 \S+') { throw 'The bot did not reply' }
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = 'v' + (Get-Content desktop/package.json -Raw | ConvertFrom-Json).version
+          $notes = "Download **Rookwrath-Setup.exe** below and open it. Windows may say it doesn't recognise the app, because it isn't signed: choose **More info**, then **Run anyway**."
+          gh release create $v desktop/out/Rookwrath-Setup.exe --title "Rookwrath $v" --notes $notes --latest
+          if ($LASTEXITCODE) { throw 'Release failed' }
