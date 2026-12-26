@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rookwrath</title>
+<meta name="claude:search" content="A free chess game in storm green and lightning yellow. Play seven computer opponents drawn as heraldic beasts, pass the device to a friend, solve endless checkmate puzzles, finish daily challenges, take short lessons and review finished games. Online games with friend links and quick matching run when the site has its own server. Similar in kind to other online chess sites.">
+<meta name="description" content="Free chess: online games, seven computer legends, endless puzzles, daily challenges, lessons and game review. No ads, no paid tier.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10211f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2045%2045%22%3E%3Crect%20width%3D%2245%22%20height%3D%2245%22%20rx%3D%229%22%20fill%3D%22%23f5d547%22%2F%3E%3Cpath%20fill%3D%22%2310211f%22%20d%3D%22M12.300%208.500h4.800v3.300h3V8.500h4.800v3.300h3V8.500h4.800v8.300l-2.700%202.600h-.7l1.300%2014.400c2.300.1%203.900%201.400%203.900%203.400v2.300h-24v-2.300c0-2%201.600-3.300%203.900-3.400l1.300-14.400H15l-2.700-2.600z%22%2F%3E%3Cpath%20fill%3D%22%23f5d547%22%20d%3D%22M24.600%208L18.200%2022.400h4.100L19.600%2036l8.200-16.600h-4.300L27.800%208z%22%2F%3E%3C%2Fsvg%3E">
+<style>
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2)format('woff2')}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2)format('woff2')}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2)format('woff2')}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2)format('woff2')}
+@font-face{font-family:'Big Shoulders Display';font-weight:800;font-display:swap;src:url(fonts/big-shoulders-display-latin-800-normal.woff2)format('woff2')}
+/* Storm green and lightning yellow. Change the colours here. --on is text on yellow; --bad marks mistakes and danger. */
+:root,:root[data-theme]{color-scheme:dark;--k:#10211f;--k2:#18302d;--k3:#24443f;--k4:#2f5650;--line:#3a625a;--acc:#f5d547;--acc2:#ffe676;--on:#13211d;--bad:#ff7f5c;--ink:#eef6ee;--dim:#a9c4b9;
+--sqL:#e4ecd8;--sqD:#4d8a76;--title:'Big Shoulders Display',Impact,'Arial Narrow',sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;background:var(--k);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1;letter-spacing:.005em;margin:0;text-wrap:balance}
+p{margin:0}a{color:inherit}[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 20px;border:0;border-radius:6px;background:var(--acc);color:var(--on);font-weight:600;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--acc2)}.btn.alt{background:var(--k3);color:var(--ink)}.btn.alt:hover{background:var(--k4)}.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#home,#challenges,#account,#admin{scroll-margin-top:300px}.sun{background:var(--acc);color:var(--on)}.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#nav{display:flex;align-items:center;gap:4px 22px;padding:8px max(5vw,16px);background:var(--k);flex-wrap:wrap}
+#nav .logo{font:800 33px/1 var(--title);text-decoration:none;display:flex;align-items:center;gap:8px;margin-right:auto;min-height:44px}
+#nav .logo svg{width:32px;height:32px;transform:scale(1.25)}
+#acct{order:1;padding:8px 14px;min-height:42px;border:2px solid var(--line);border-radius:6px;text-decoration:none;font-weight:600;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#acct:hover,#acct[aria-current]{border-color:var(--acc)}@media(max-width:760px){#acct{order:0;max-width:112px}#nav{gap:4px 10px}#nav .logo{font-size:29px}#nav nav{flex-basis:100%}}
+#dl{min-height:42px;padding:6px 16px}#nav nav{display:flex;gap:2px;margin-inline:-10px}
+#nav nav a{padding:10px;min-height:44px;text-decoration:none;font-weight:600;color:var(--dim);border-bottom:3px solid transparent}
+#nav nav a:hover{color:var(--ink)}#nav nav a[aria-current]{color:var(--ink);border-color:var(--acc)}
+@media(max-width:430px){#nav nav{margin-inline:-5px;gap:0}#nav nav a{padding-inline:5px}}
+#back{background:var(--bad);color:var(--on);min-height:38px;padding:4px 14px}
+</style>
+<header id="nav">
+  <a class="logo" href="#home"><svg viewBox="0 0 45 45" aria-hidden="true"><path fill="var(--acc)" d="M12.300 8.500h4.800v3.300h3V8.500h4.800v3.300h3V8.500h4.800v8.300l-2.700 2.600h-.7l1.300 14.400c2.300.1 3.900 1.400 3.900 3.400v2.300h-24v-2.300c0-2 1.600-3.300 3.900-3.400l1.300-14.400H15l-2.700-2.600z"/><path fill="var(--k)" d="M24.600 8L18.200 22.400h4.100L19.600 36l8.200-16.600h-4.300L27.800 8z"/></svg><span data-name>Rookwrath</span></a>
+  <a id="acct" href="#account">Sign in</a>
+  <a class="btn" id="back" href="#online" hidden>Return to your game</a>
+  <a class="btn" id="dl" data-dl href="https://github.com/markprivatesocial-ux/Rookwrath/releases/latest">Download</a>
+  <nav aria-label="Main"><a href="#online">Online</a><a href="#play">Bots</a><a href="#puzzles">Puzzles</a><a href="#challenges">Challenges</a><a href="#learn">Learn</a></nav>
+</header>
+<div id="call" role="alert" hidden></div>
+
+<!-- Chess pieces, drawn for this site. Colours come from --pf (fill), --ps (outline) and --pd (detail). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="base" fill="var(--pf)" stroke="var(--ps)" stroke-width="1.5" stroke-linejoin="round"><path d="M10.500 39.500h24v-2.300c0-2-1.600-3.400-3.700-3.400H14.200c-2.100 0-3.700 1.400-3.700 3.400z"/></g>
+  <symbol id="p1" viewBox="0 0 45 45"><g fill="var(--pf)" stroke="var(--ps)" stroke-width="1.500" stroke-linejoin="round"><path d="M15.800 33.800c.7-4.300 3.500-6.700 4-11.800h5.400c.5 5.100 3.300 7.500 4 11.800z"/><circle cx="22.500" cy="14.600" r="5.900"/><rect x="16.300" y="19.700" width="12.400" height="3.200" rx="1.600"/></g><use href="#base"/><path d="M14 37h17" stroke="var(--pd)" stroke-width="1.200"/></symbol>
+  <symbol id="p2" viewBox="0 0 45 45"><path fill="var(--pf)" stroke="var(--ps)" stroke-width="1.500" stroke-linejoin="round" d="M13.800 33.800c-.2-5.600 5.500-7.700 6.300-12.600-2.200 1.500-4.300 1.500-5.600 3.300-1 1.500-2.700 2.200-4.300 1.200-1.600-.9-1.800-2.700-.8-4.400l4.300-7.800c.6-1.600 1.500-2.900 2.900-3.800l.1-4.700 4.200 3.100c7.300.3 12 6.100 12 14.600 0 4.300-1.100 7.700-1.500 11.100z"/><use href="#base"/><g fill="none" stroke="var(--pd)" stroke-width="1.300" stroke-linecap="round"><path d="M24.200 11.500c4 1.800 5.800 5.600 5.700 10.500 0 3.300-.7 5.900-1.100 8.600M12 22.600l.9-.7M14 37h17"/></g><circle cx="17.900" cy="14.900" r="1.250" fill="var(--pd)"/></symbol>
+  <symbol id="p3" viewBox="0 0 45 45"><g fill="var(--pf)" stroke="var(--ps)" stroke-width="1.500" stroke-linejoin="round"><path d="M15 33.800c.6-3 2.500-4.300 3-7.300h9c.5 3 2.400 4.300 3 7.300z"/><path d="M22.500 8.700c4.700 3.400 7.700 7.400 7.700 11.400 0 2.800-1.700 4.900-3.700 6.400h-8c-2-1.500-3.700-3.600-3.700-6.400 0-4 3-8 7.700-11.400z"/><circle cx="22.500" cy="6.900" r="2.200"/></g><use href="#base"/><path d="M25.700 13.400l-4.600 6.500M17.800 26.500h9.400M14 37h17" stroke="var(--pd)" stroke-width="1.400" stroke-linecap="round"/></symbol>
+  <symbol id="p4" viewBox="0 0 45 45"><g fill="var(--pf)" stroke="var(--ps)" stroke-width="1.500" stroke-linejoin="round"><path d="M14.800 33.800l1.500-15.300h12.400l1.500 15.300z"/><path d="M12.300 8.500h4.800v3.300h3V8.500h4.800v3.300h3V8.500h4.800v8.300l-2.700 2.600H15l-2.700-2.600z"/></g><use href="#base"/><path d="M15.700 19.400h13.600M14 37h17" stroke="var(--pd)" stroke-width="1.300"/></symbol>
+  <symbol id="p5" viewBox="0 0 45 45"><g fill="var(--pf)" stroke="var(--ps)" stroke-width="1.500" stroke-linejoin="round"><path d="M14.200 33.800c1.300-3.500 1.700-6.500 1-9.800h14.600c-.7 3.300-.3 6.300 1 9.800z"/><path d="M9.200 13.200l5.200 5.200 2-8.800 3.800 7 2.300-9 2.300 9 3.800-7 2 8.800 5.200-5.200-4.700 11.200H13.900z"/><circle cx="9" cy="12" r="1.900"/><circle cx="16.300" cy="8.600" r="1.900"/><circle cx="22.500" cy="6.500" r="1.900"/><circle cx="28.700" cy="8.600" r="1.900"/><circle cx="36" cy="12" r="1.900"/></g><use href="#base"/><path d="M15 24.400h15M14 37h17" stroke="var(--pd)" stroke-width="1.300"/></symbol>
+  <symbol id="p6" viewBox="0 0 45 45"><g fill="var(--pf)" stroke="var(--ps)" stroke-width="1.500" stroke-linejoin="round"><path d="M14.200 33.800c1.200-3.300 1.600-6 1-9.300h14.600c-.6 3.300-.2 6 1 9.300z"/><path d="M22.500 15.300c3.200-4 12.300-3 11.300 3.300-.5 2.900-3 4.200-3.900 6.200H15.100c-.9-2-3.400-3.300-3.900-6.200-1-6.300 8.100-7.300 11.300-3.300z"/><path d="M20.900 3.600h3.200v3h3v3.100h-3v5.600h-3.200V9.700h-3V6.600h3z"/></g><use href="#base"/><path d="M15.100 24.800h14.800M22.500 16.500v7M14 37h17" stroke="var(--pd)" stroke-width="1.300"/></symbol>
+</defs></svg>
+
+<main>
+<style>
+#home .hero{position:relative;background:#1f4f4a;overflow:hidden;min-height:min(640px,calc(100vh - 62px));display:flex;align-items:center}
+#home .hero>svg{position:absolute;inset:0;width:100%;height:100%}
+#home .say{position:relative;max-width:480px;padding-block:24px 130px}
+#home h1{font-size:clamp(52px,6.400vw,84px);line-height:.94}
+#home .say p{font-size:19px;margin:16px 0 24px;max-width:24em}
+@media(min-width:821px) and (max-width:1180px){#home .say{max-width:380px}#home h1{font-size:60px}#home .say p{font-size:17px}}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+#home .hero .btn{min-height:54px;font-size:18px}#home .hero .btn.alt{background:var(--k)}#home .hero .btn.alt:hover{background:var(--k3)}
+@media(max-width:820px){#home .hero{display:block;min-height:0}#home .hero{padding-inline:0}#home .hero>svg{position:static;height:auto;aspect-ratio:4/3;display:block}#home .say{padding:22px 16px 32px;max-width:none}}
+</style>
+<section id="home">
+  <div class="hero band" style="padding-block:0">
+    <svg viewBox="0 0 1200 640" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" id="art">
+      <circle cx="870" cy="210" r="330" fill="#265d56"/><circle cx="870" cy="200" r="235" fill="#327267"/><circle cx="870" cy="190" r="145" fill="#4d9080"/>
+      <path fill="#163a37" d="M420 0h780v96c-22 26-62 30-88 8-20 34-74 38-98 6-16 14-40 14-56 2l-30-34-40 6c-20 34-72 38-96 6-26 26-72 22-92-10-34 18-76 4-88-28-34 10-78-4-92-52z"/>
+      <path fill="#0f2927" d="M560 0h640v44c-26 22-60 20-80-4-22 26-66 26-86-2-26 20-58 14-74-10l-60 2c-22 24-62 24-82-2-28 20-66 12-80-14-34 14-72 6-78-14z"/>
+      <g stroke="#6aa995" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M612 190l-14 42M668 262l-14 42M640 372l-14 42M706 150l-14 42M1040 176l-14 42M1100 250l-14 42M1160 150l-14 42M1072 372l-14 42M1150 340l-14 42M590 300l-14 42M1020 300l-14 42M1180 440l-14 42"/></g>
+      <path fill="#1a4440" d="M0 548l130-34 120 22 130-52 120 40 120-44 110 40h340l130-54v174H0z"/>
+      <g fill="#143532"><path d="M598 560V436h-12v-28h14v12h12v-12h16v12h12v-12h14v28h-12v52h44v-18h14v10h14v-10h14v80z"/><path d="M1064 560V404h-14v-34h16v14h15v-14h20v14h15v-14h16v34h-14v60h34v-20h16v12h16v-12h16v116z"/></g>
+      <path fill="#f5d547" d="M616 454h10v20h-10zM1086 432h12v26h-12z"/>
+      <path fill="#10211f" d="M0 572c200-18 400-16 620-8s400 4 580-10v90H0z"/><g id="floor"></g>
+      <ellipse cx="870" cy="606" rx="190" ry="17" fill="#091412"/>
+      <path fill="#0c1b19" d="M755 292V166h46v36h42v-36h54v36h42v-36h46v126l-26 32H781z"/><path fill="#0c1b19" d="M792 324h156l22 216H770z"/><path fill="#0c1b19" d="M722 606v-24c0-24 18-42 42-42h212c24 0 42 18 42 42v24z"/>
+      <path fill="#24514a" d="M939 166h46v126l-26 32h-30l20-32zM918 324h30l22 216h-34zM950 540h26c24 0 42 18 42 42v24h-38v-24c0-24-10-42-30-42z"/>
+      <path fill="#1a3b37" d="M781 324h178v11H781zM762 540h216v12H762zM722 582h296v7H722z"/>
+      <path fill="#f5d547" d="M1012 0L916 92l40 6-86 104h27l-29 60 26 8-46 92 28 8-54 118 86-142-30-8 52-92-28-8 34-62-30 2 96-112-44-8L1046 0z"/>
+      <path fill="#fffbe0" d="M1022 0L934 86l40 6-84 98 88-94-38-8L1036 0z"/>
+      <path fill="#f5d547" d="M806 420c0-16 24-16 24 0v32h-24z"/>
+      <path fill="#0c1b19" d="M716 128l22-10 10 20-20 12zM1012 142l18 6-4 20-20-6zM742 74l14 4-4 16-14-4z"/>
+    </svg>
+    <div class="say">
+      <h1>Play chess free, online or against seven legends</h1>
+      <p>Live games, computer opponents, endless puzzles, daily challenges, lessons and full game review. No ads and nothing locked.</p>
+      <div class="row"><a class="btn" href="#online">Play online</a><a class="btn alt" data-dl href="https://github.com/markprivatesocial-ux/Rookwrath/releases/latest">Download the game</a></div>
+    </div>
+  </div>
+
+  <style>
+  #cast{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:18px 12px;margin-top:28px}
+  #cast a{text-decoration:none;text-align:center;display:block}#cast svg{width:100%;max-width:150px;display:block;margin:0 auto 8px;transition:transform .18s}#cast a:hover svg{transform:translateY(-6px)}
+  #cast b{font:800 27px/1.100 var(--title);display:block}#cast span{color:var(--dim);font-size:15px}
+  @media(max-width:760px){#cast{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .lead{color:var(--dim);max-width:60ch;margin-top:10px;font-size:17px}
+  #home h2{font-size:clamp(38px,4.800vw,60px)}
+  </style>
+  <div class="band"><div class="in">
+    <h2>Beat them in order, or start with the dragon</h2>
+    <p class="lead">Each legend is harder than the one before. Thistle is for your first games. Vorax is for when you want a real fight.</p>
+    <div id="cast"></div>
+  </div></div>
+
+  <style>
+  .split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,5vw,72px);align-items:center}
+  @media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}}
+  .split .btn{background:var(--k);color:var(--ink)}.split .btn:hover{background:var(--k3)}
+  #daily{max-width:440px;width:100%}
+  .feat{list-style:none;margin:26px 0 0;padding:0;border-top:2px solid #13211d40}.feat li{padding:12px 0;border-bottom:2px solid #13211d40;font-size:17px}.feat b{font:800 27px/1.200 var(--title);display:block}
+  </style>
+  <div class="band sun"><div class="in split">
+    <a id="daily" class="mini" href="#puzzles" aria-label="Open today's puzzle"></a>
+    <div><h2>Today's puzzle: <span id="dailyside">White</span> mates in two</h2>
+      <p style="margin:14px 0 20px;font-size:18px">Only one first move works. A new one comes up every day, and you can solve the rest whenever you like.</p>
+      <a class="btn" href="#puzzles" id="dailygo">Solve it</a>
+      <ul class="feat"><li><b><a href="#challenges">Daily challenges</a></b>Three new ones every day, with a streak to keep.</li><li><b>Puzzles without end</b>Fresh checkmates made on the spot, as many as you want.</li><li><b>Review every game</b>See each mistake, what was better and how the game swung.</li><li><b>Learn from zero</b>How the pieces move, the odd rules, and eight openings to play through.</li><li><b>Bring a friend</b>Challenge them by username, send a link, or share one device.</li></ul>
+    </div>
+  </div></div>
+</section>
+
+<style>
+#challenges h1{font-size:clamp(48px,6vw,76px)}#challenges h2{font-size:clamp(36px,4.600vw,52px)}#challenges ul{list-style:none;margin:26px 0 0;padding:0}
+#chtoday .lead{color:var(--on)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.three li{background:var(--k);color:var(--ink);border-radius:8px;padding:20px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}.three h3{font-size:34px}.three p{color:var(--dim);flex:1}
+.three li.ok{background:var(--ink);color:var(--on)}.three .ok p{color:#48615a}.three .btn{margin-top:8px}.tick{min-height:46px;display:flex;align-items:center;margin-top:8px}
+.goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+.goals li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:12px 0 14px;border-bottom:1px solid var(--line)}
+.goals b{font:800 25px/1.2 var(--title)}.goals span{grid-column:1;color:var(--dim)}.goals em{grid-area:1/2/3/3;align-self:center;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums;color:var(--dim)}
+.goals .ok em{background:var(--acc);color:var(--on);border-radius:5px;padding:3px 10px}
+.goals i{position:absolute;left:0;bottom:-1px;height:3px;width:calc(var(--p)*100%);background:var(--acc)}
+@media(max-width:760px){.three,.goals{grid-template-columns:minmax(0,1fr)}}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--on);font-weight:600;padding:12px 18px;border-radius:8px;width:max-content;max-width:calc(100vw - 32px);box-shadow:0 6px 24px #000a}
+</style>
+<section id="challenges" hidden>
+  <div class="band sun"><div class="in" id="chtoday"></div></div>
+  <div class="band"><div class="in" id="chall"></div></div>
+</section>
+<style>
+#account h1,#admin h1{font-size:clamp(38px,5vw,56px)}#account h2,#admin h2{font-size:30px;margin-top:38px}
+#acctbox{max-width:640px}#acctbox .stat+h1{margin-top:28px}.small{font-size:15px!important}
+.card{background:var(--k2);border-radius:10px;padding:6px 20px 20px;margin-top:20px}.card p{margin-top:14px}
+.err{color:var(--bad);font-weight:600;margin-top:10px}.err:empty{display:none}
+.links{display:flex;gap:4px 22px;flex-wrap:wrap;margin-top:12px}.links button{background:none;border:0;padding:0;min-height:44px;text-decoration:underline;cursor:pointer}
+.tools.fit .btn{flex:0 1 auto;padding-inline:16px}.code{font-weight:700;font-size:clamp(17px,4.6vw,22px);font-variant-numeric:tabular-nums;margin:10px 0}.stat.good .btn.alt{color:var(--ink)}
+.games,.cases,.log{list-style:none;margin:14px 0 0;padding:0}.games li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.games span{overflow-wrap:anywhere}.games small{grid-column:1;color:var(--dim);font-size:15px}.games .btn{grid-area:1/2/3/3;min-height:44px;padding-inline:16px}
+details{margin-top:26px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline}
+.cases>li{background:var(--k2);border-radius:10px;padding:18px;margin-bottom:14px}.cases>li>.btn{margin-top:12px}
+.person{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.person p{overflow-wrap:anywhere}.person mark{background:var(--bad);color:var(--on);border-radius:4px;padding:1px 7px}.person details{margin-top:6px}
+.scroll{overflow-x:auto;margin-top:10px}.scroll table{border-collapse:collapse;font-size:15px;min-width:620px;width:100%}.scroll th{text-align:left;color:var(--dim);font-weight:500}.scroll th,.scroll td{padding:6px 12px 6px 0;border-bottom:1px solid var(--line)}.scroll mark{background:var(--bad);color:var(--on);border-radius:4px;padding:1px 7px}
+.find{display:flex;gap:8px;margin-top:8px}.find .btn{flex:none}.log li{padding:6px 0;color:var(--dim)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chips button{border:0;border-radius:6px;background:var(--k3);min-height:40px;padding:4px 14px;cursor:pointer;font-weight:600}.chips button:hover{background:var(--k4)}
+.bar small{color:var(--dim);font-weight:500;font-size:15px}
+#call{position:sticky;top:0;z-index:40;background:var(--ink);color:var(--on);padding:12px max(5vw,16px);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:center;font-size:17px}#call div{display:flex;gap:8px}#call .alt{color:var(--ink)}
+dialog{border:0;border-radius:12px;background:var(--k2);color:var(--ink);padding:22px;width:min(440px,calc(100vw - 32px))}dialog::backdrop{background:#000a}dialog h2{font-size:28px;overflow-wrap:anywhere}select.field{color-scheme:dark}
+</style>
+<section id="account" hidden><div class="band"><div class="in"><div id="acctbox"></div></div></div></section>
+<section id="admin" hidden><div class="band"><div class="in" id="adminbox"></div></div></section>
+<dialog id="report"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<style>
+#arena{padding:14px max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,min(620px,calc(100vh - 190px))) minmax(290px,420px);gap:clamp(18px,3vw,40px);justify-content:center;align-items:start}
+@media(max-width:700px){#arena{grid-template-columns:minmax(0,1fr);padding-inline:12px}#arena.setup #panel{order:-1}}
+@media(min-width:701px) and (max-height:620px){#arena{grid-template-columns:minmax(0,430px) minmax(290px,420px)}}
+.board{position:relative;width:100%;aspect-ratio:1;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);border-radius:4px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+.sq{position:relative;border:0;padding:0;background:var(--sqL);display:block;border-radius:0;cursor:default}.sq.d{background:var(--sqD)}
+.sq svg{position:absolute;inset:3%;width:94%;height:94%;pointer-events:none}
+.w{--pf:#fdfdf4;--ps:#16302b;--pd:#2f6b58}.b{--pf:#142a27;--ps:#071210;--pd:#f5d547}
+.sq.last{background:#f3e88f}.sq.d.last{background:#bdb548}
+.sq.sel{background:#ffd84a}.sq.d.sel{background:#efbf2e}
+.sq.can::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#10211fb0}
+.sq.can.cap::after{inset:4%;background:none;border:5px solid #10211fb0}
+.sq.chk{box-shadow:inset 0 0 0 5px var(--bad),inset 0 0 0 7px var(--on)}
+.sq.mine{cursor:grab}.sq:focus-visible{outline:4px solid #fff;outline-offset:-4px;z-index:2}
+.sq i{position:absolute;font:600 12px/1 Barlow,sans-serif;color:#2f6b58;left:4px;top:4px;pointer-events:none}.sq.d i{color:#f2f8ea}.sq i.f{left:auto;top:auto;right:4px;bottom:4px}
+.board .arrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.ghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-60%)}
+.pick{position:absolute;inset:0;background:#10211fc8;display:flex;align-items:center;justify-content:center;gap:6px;z-index:5}.pick button{width:21%;aspect-ratio:1;background:var(--sqL);border:0;border-radius:8px;cursor:pointer;padding:0}.pick button:hover{background:#fff}
+.mini .board{pointer-events:none}
+.bar{display:flex;align-items:center;gap:10px;min-height:50px;padding:5px 0}
+.bar:empty{display:none}
+.bar .face{width:40px;height:40px;flex:none}.bar .face svg{width:100%;height:100%;display:block}
+.bar b{display:block;font-size:17px;line-height:1.200;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.took{display:flex;align-items:center;height:18px;font-size:14px;color:var(--dim)}.took svg{width:17px;height:17px;margin-right:-6px}.took .b{--ps:#a9c4b9}.took span{margin-left:10px}
+.clock{margin-left:auto;font-weight:700;font-size:26px;line-height:1;font-variant-numeric:tabular-nums;background:var(--k3);border-radius:6px;padding:9px 12px;flex:none}.clock.on{background:var(--ink);color:var(--on)}.clock.low{background:var(--bad);color:var(--on)}
+</style>
+<section id="arena" hidden>
+  <div>
+    <div class="bar" id="top"></div>
+    <div class="board" id="board"></div>
+    <div class="bar" id="bot"></div>
+  </div>
+  <style>
+  #panel{background:var(--k2);border-radius:10px;padding:20px}
+  #panel h1{font-size:43px}#panel h2{font-size:29px;margin:22px 0 10px}#panel .sub{color:var(--dim);margin-top:8px}
+  .stat{margin-top:14px;padding:12px 14px;border-radius:6px;background:var(--k3);font-weight:500}.stat.good{background:var(--ink);color:var(--on)}.stat.bad{background:var(--bad);color:var(--on)}
+  .foes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+  .foes button{background:none;border:2px solid transparent;border-radius:8px;padding:6px 2px;cursor:pointer;font-weight:600;font-size:14px;position:relative}.foes button:hover{background:var(--k3)}.foes svg{width:100%;max-width:74px;display:block;margin:0 auto 2px}
+  .foes [aria-pressed=true]{border-color:var(--acc);background:var(--k3)}.foes em{position:absolute;right:0;top:-4px;background:var(--ink);color:var(--on);border-radius:9px;font:700 13px/18px Barlow;padding:0 6px}
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--k);padding:4px;border-radius:8px}
+  .seg.wrap{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .seg button{border:0;background:none;border-radius:5px;min-height:44px;padding:4px;cursor:pointer;font-weight:600;color:var(--dim);line-height:1.200}.seg button:hover{color:var(--ink)}.seg [aria-pressed=true]{background:var(--k3);color:var(--ink);box-shadow:inset 0 -3px var(--acc)}
+  .seg small{display:block;font-size:13px;font-weight:500}
+  .big{width:100%;margin-top:18px;min-height:54px;font-size:19px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .field{width:100%;min-height:46px;background:var(--k);border:2px solid var(--line);border-radius:6px;padding:8px 12px;font-size:16px}
+  label.l{display:block;font-weight:600;margin:18px 0 6px}
+  .moves{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr);max-height:236px;overflow-y:auto;margin-top:14px;background:var(--k);border-radius:6px;padding:6px;align-content:start;min-height:84px}
+  .moves span{color:var(--dim);padding:5px 4px;font-size:15px}.moves button{border:0;background:none;text-align:left;padding:5px 8px;border-radius:4px;cursor:pointer;font-weight:600}.moves button:hover{background:var(--k3)}.moves [aria-current]{background:var(--acc);color:var(--on)}.moves u{text-decoration:none;color:var(--bad);margin-left:3px}.moves [aria-current] u{color:var(--on)}
+  .moves p{grid-column:1/-1;color:var(--dim);padding:6px}
+  .step{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}.step button{min-height:44px;border:0;border-radius:5px;background:var(--k3);cursor:pointer;display:grid;place-items:center}.step button:hover{background:var(--k4)}.step svg{width:20px;height:20px;fill:currentColor}
+  .tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.tools .btn{flex:1 1 30%;padding:6px 10px;min-height:44px}
+  #chart{display:block;width:100%;height:92px;margin-top:14px;background:var(--k);border-radius:6px;cursor:pointer}
+  .acc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.acc div{background:var(--k3);border-radius:6px;padding:10px 12px;font-size:15px;color:var(--dim)}.acc b{display:block;font:800 36px/1 var(--title);color:var(--ink)}
+  .list{list-style:none;margin:0;padding:0}.list button{width:100%;display:flex;align-items:center;gap:10px;min-height:46px;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;cursor:pointer;font-weight:600;padding:6px 4px}.list button:hover{background:var(--k3)}.list svg{width:28px;height:28px;flex:none}.list em{margin-left:auto;font-style:normal;color:var(--dim);font-size:15px;font-weight:500}
+  .dots{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:12px}.dots button{border:0;border-radius:4px;aspect-ratio:1;background:var(--k3);cursor:pointer;font-size:14px;font-weight:600;color:var(--dim);padding:0}.dots button:hover{color:#fff}.dots .ok{background:var(--acc);color:var(--on)}.dots [aria-current]{outline:3px solid var(--ink);outline-offset:-1px}
+  @media(max-width:700px){#panel{padding:16px}}@media(max-width:480px){.foes{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.foes svg{max-width:58px}}
+  </style>
+  <div id="panel" aria-live="off"></div>
+  <div id="said" class="vh" aria-live="polite"></div>
+</section>
+</main>
+
+<style>footer{border-top:1px solid var(--line);padding:22px max(5vw,16px);color:var(--dim);display:flex;gap:8px 24px;flex-wrap:wrap}footer button{background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;color:var(--ink)}</style>
+<footer><span><span data-name>Rookwrath</span> is free, with no ads. Puzzle and challenge progress is saved in this browser.</span><button id="install" type="button" hidden>Install the app</button><button id="sound" type="button">Sound: on</button></footer>
+
+<script src="config.js"></script>
+<script src="core.js"></script>
+<script src="engine.js"></script>
+<script src="gen.js"></script>
+<script src="puzzles.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
