@@ -50,7 +50,7 @@ server.on('upgrade', (req, sock, first) => {
 });
 
 function open() {
-  win = new BrowserWindow({ width: 1240, height: 860, minWidth: 380, minHeight: 560, backgroundColor: '#10211f', title: 'Rookwrath', show: false, icon: path.join(PUB, 'icon-512.png'), webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false } });
+  win = new BrowserWindow({ width: 1240, height: 860, minWidth: 380, minHeight: 560, backgroundColor: '#a6dcf5', title: 'Rookwrath', show: false, icon: path.join(PUB, 'icon-512.png'), webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false } });
   const outside = u => { try { if (new URL(u).protocol === 'https:') shell.openExternal(u); } catch { /* not a link */ } };
   win.webContents.setWindowOpenHandler(({ url }) => { outside(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (new URL(url).origin !== home) { e.preventDefault(); outside(url); } });
