@@ -249,6 +249,12 @@ const routes = {
     if (act === 'closeReport') { const r = get('SELECT about FROM reports WHERE id=?', Number(id) || 0), u = r && byId(r.about); run('UPDATE reports SET open=0 WHERE id=?', Number(id) || 0); log(a, 'closed a report', u ? u.name : '', note); return {}; }
     if (act === 'closeFlag') { const r = get('SELECT uid FROM flags WHERE id=?', Number(id) || 0), u = r && byId(r.uid); run('UPDATE flags SET open=0 WHERE id=?', Number(id) || 0); log(a, 'cleared a fair-play flag', u ? u.name : '', note); return {}; }
     if (act === 'endGame') { const n = hooks.endGame(String(id || '')); if (!n) throw new Bad('That game has already ended.'); log(a, 'stopped a game', n, note); return {}; }
+    // For testing: an admin sets their own level. It never looks at a name, so nobody else's level can be changed.
+    if (act === 'level') {
+      const n = c.body.level, was = Ranks.level(a.xp); if (!Number.isInteger(n) || n < 1 || n > 50) throw new Bad('Pick a level from 1 to 50.');
+      if (n !== was) { run('UPDATE users SET xp=? WHERE id=?', Ranks.total(n), a.id); log(a, `set their own level to ${n} (it was ${was}, with ${a.xp} XP)`, a.name, ''); }
+      return { me: pub(byId(a.id)) };
+    }
     const u = byName(c.body.name); if (!u) throw new Bad('No player has that username.');
     if (u.admin) throw new Bad('Admins can\'t be moderated.');
     let out = {};
