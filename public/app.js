@@ -20,38 +20,38 @@ const solved = new Set(store.get('solved', []));
 const learnt = new Set(store.get('learnt', []));
 
 /* ---------- The seven legends ---------- */
-const S1 = '#f3f4e2', S2 = '#ff6f4e', S3 = '#0d1a19', S4 = '#2f6b60', S5 = '#93aaa1', S6 = '#f08a3c', S7 = '#3b4f4c', S8 = '#f2b93b';
+const S1 = '#fff6e0', S2 = '#f2674f', S3 = '#1d2145', S4 = '#4a94dc', S5 = '#a3adcb', S6 = '#f08a3c', S7 = '#4a5278', S8 = '#ffc72e';
 // Each face is a list of [path, colour, mirrored?] on a 100 x 110 shield.
 const LEGENDS = [
-  { n: 'Thistle', k: 'the Hare', bg: '#5fa98c', d: 'Just learning. Moves on a whim and leaves pieces hanging.', f: [
+  { n: 'Thistle', k: 'the Hare', bg: '#8fd0f2', d: 'Just learning. Moves on a whim and leaves pieces hanging.', f: [
     ['M42 50C30 38 24 14 33 9c9-1 14 18 15 38z', S1, 1], ['M41 42c-6-9-9-22-6-27 5 3 8 14 9 26z', '#d98a86', 1], ['M50 40c17 0 25 12 25 25 0 16-11 27-25 27S25 81 25 65c0-13 8-25 25-25z', S1], ['M50 70c8 0 13 5 13 11s-6 10-13 10-13-4-13-10 5-11 13-11z', '#fff'], ['M33 60a4 4.600 0 108 0 4 4.600 0 10-8 0', S3, 1], ['M46 71h8l-4 5z', S2], ['M47 81h6v7h-6z', '#fff'], ['M49.600 76h.8v12h-.8z', '#b99']] },
-  { n: 'Ember', k: 'the Fox', bg: '#d9ecd9', d: 'Quick and greedy. Grabs a piece, then forgets you get a turn.', f: [
+  { n: 'Ember', k: 'the Fox', bg: '#fff3d6', d: 'Quick and greedy. Grabs a piece, then forgets you get a turn.', f: [
     ['M50 34L20 12l2 40c2 10 14 22 28 40z', S6, 1], ['M25 20l14 14-13 8z', S3, 1], ['M22 53c8 0 16 4 21 14l7 25C36 76 25 66 22 53z', '#fff', 1], ['M31 50l12 6-8 4z', S3, 1], ['M50 34l-9 16 9 24z', '#c9562a'], ['M43 84h14l-7 9z', S3]] },
-  { n: 'Grudge', k: 'the Boar', bg: '#3f6f8c', d: 'Charges straight ahead. Sees your reply but not much past it.', f: [
+  { n: 'Grudge', k: 'the Boar', bg: '#4a94dc', d: 'Charges straight ahead. Sees your reply but not much past it.', f: [
     ['M34 26L18 20l4 22z', S5, 1], ['M50 18c20 0 30 16 30 36 0 22-12 38-30 38S20 76 20 54c0-20 10-36 30-36z', S7], ['M44 14h12l6 26-12 8-12-8z', S3], ['M29 48l15 6-10 5z', S2, 1], ['M50 58c12 0 17 7 17 15s-6 13-17 13-17-5-17-13 5-15 17-15z', S5], ['M41 71a3 4 0 106 0 3 4 0 10-6 0', S3, 1], ['M35 82c-9-2-12-10-10-20 3 7 7 10 13 12z', S1, 1]] },
-  { n: 'Morrow', k: 'the Raven', bg: '#f5d547', d: 'Patient and careful. Loose pieces do not last long.', f: [
+  { n: 'Morrow', k: 'the Raven', bg: '#ffc72e', d: 'Patient and careful. Loose pieces do not last long.', f: [
     ['M50 14C28 14 18 32 20 52c1 14 8 26 14 38l6-12 10 14z', S3, 1], ['M50 14l-7-6 1 9-10-3 6 8z', S3, 1], ['M28 46c6-6 14-5 18 1-5 5-13 5-18-1z', S1, 1], ['M35 46a3 3 0 106 0 3 3 0 10-6 0', S2, 1], ['M50 44l10 12-10 34-10-34z', S5], ['M50 44l10 12-10 34z', S7]] },
-  { n: 'Harrow', k: 'the Wolf', bg: '#1c3d52', d: 'Looks a few moves ahead and rarely slips.', f: [
+  { n: 'Harrow', k: 'the Wolf', bg: '#2b5a9e', d: 'Looks a few moves ahead and rarely slips.', f: [
     ['M50 28L24 8l-2 28-10 16 12 4-4 14 14 2 16 22z', S5, 1], ['M27 17l12 14-14 8z', S4, 1], ['M50 28l-8 24-14 4 12 16 10 22z', '#d9cbc7', 1], ['M28 47l15 6-9 5z', S2, 1], ['M50 30l-7 24 7 26 7-26z', S7], ['M42 80h16l-8 10z', S3]] },
-  { n: 'Aurel', k: 'the Lion', bg: '#2b7f86', d: 'Deep tactics and no free gifts.', f: [
+  { n: 'Aurel', k: 'the Lion', bg: '#8fd0f2', d: 'Deep tactics and no free gifts.', f: [
     ['M50 4L38 14 24 10l-2 14L8 30l6 13-9 12 11 8-2 14 14 2 5 13 13-3 4 7z', '#a8481d', 1], ['M50 22c18 0 26 13 26 31S66 88 50 88 24 71 24 53s8-31 26-31z', S8], ['M32 50l13 5-9 5z', S3, 1], ['M50 62c10 0 15 6 15 12s-6 12-15 12-15-6-15-12 5-12 15-12z', '#fbe3b5'], ['M43 62h14l-7 9z', S3], ['M49.300 70h1.400v10h-1.400z', S3], ['M44 28l6 14 6-14 2 24H42z', '#d9943a']] },
-  { n: 'Vorax', k: 'the Dragon', bg: '#0d1a19', d: 'Thinks as far ahead as your device can manage. Good luck.', f: [
+  { n: 'Vorax', k: 'the Dragon', bg: S3, d: 'Thinks as far ahead as your device can manage. Good luck.', f: [
     ['M36 30C22 26 14 16 16 3c6 10 14 14 26 17z', S1, 1], ['M24 44L6 38l10 14-8 10 18-2z', S4, 1], ['M50 16L32 28 24 48l8 18 6 20 12 10z', S2, 1], ['M50 16l-7 14 7 40 7-40z', '#ff9270'], ['M29 46l16 7-4 6-9-4z', S8, 1], ['M37 49l2.500 7 1.500-6z', S3, 1], ['M42 76l5 3-4 4z', S3, 1], ['M40 88l3 9 4-6z', S1, 1]] },
 ];
 const face = i => {
   const L = LEGENDS[i];
-  return `<svg viewBox="0 0 100 112" aria-hidden="true"><path d="M2 2h96v58c0 26-20 42-48 50C22 102 2 86 2 60z" fill="${L.bg}" stroke="${L.bg === S3 ? '#f5d547' : '#eef6ee'}" stroke-width="3"/><g transform="translate(9 6) scale(.82)">` +
+  return `<svg viewBox="0 0 100 112" aria-hidden="true"><path d="M2 2h96v58c0 26-20 42-48 50C22 102 2 86 2 60z" fill="${L.bg}" stroke="${L.bg === S3 ? '#ffc72e' : '#22264d'}" stroke-width="3"/><g transform="translate(9 6) scale(.82)">` +
     L.f.map(([d, c, m]) => `<path d="${d}" fill="${c}"/>` + (m ? `<path d="${d}" fill="${c}" transform="matrix(-1 0 0 1 100 0)"/>` : '')).join('') + '</g></svg>';
 };
-const plain = c => `<svg viewBox="0 0 45 45" class="${c}" style="background:${c === 'w' ? '#4d8a76' : '#e4ecd8'};border-radius:6px" aria-hidden="true"><use href="#p1"/></svg>`;
+const plain = c => `<svg viewBox="0 0 45 45" class="${c}" style="background:${c === 'w' ? '#4a94dc' : '#fff0cc'};border-radius:6px" aria-hidden="true"><use href="#p1"/></svg>`;
 
 /* ---------- Levels and ranks ---------- */
 // Without an account, XP is kept on this device. Wins wait in a list and are added to the account once someone signs in.
 const xpNow = () => me ? me.xp : store.get('xp', 0);
 const badge = i => {
-  const R = Ranks.RANKS[i], dark = i === 7, art = i < 6 ? `<svg x="22" y="18" width="56" height="56" viewBox="0 0 45 45" class="w"><use href="#p${i + 1}"/></svg>` : i === 6 ? '<path fill="#f5d547" d="M58 14L30 58h17l-8 36 32-48H53l12-32z"/>'
-    : '<path fill="#10211f" d="M24 20h14v10h7V20h10v10h7V20h14v24l-8 8h-2l4 32h6v10H24V84h6l4-32h-2l-8-8z"/><path fill="#f5d547" d="M56 36L41 62h9l-5 20 17-28h-9l9-18z"/>';
-  return `<svg viewBox="0 0 100 112" aria-hidden="true"><path d="M2 2h96v58c0 26-20 42-48 50C22 102 2 86 2 60z" fill="${R.bg}" stroke="${dark ? '#fffbe0' : i === 6 ? '#f5d547' : '#eef6ee'}" stroke-width="4"/>${art}</svg>`;
+  const R = Ranks.RANKS[i], art = i < 6 ? `<svg x="22" y="18" width="56" height="56" viewBox="0 0 45 45" class="w"><use href="#p${i + 1}"/></svg>` : i === 6 ? '<path fill="#ffc72e" d="M58 14L30 58h17l-8 36 32-48H53l12-32z"/>'
+    : '<path fill="#22264d" d="M24 20h14v10h7V20h10v10h7V20h14v24l-8 8h-2l4 32h6v10H24V84h6l4-32h-2l-8-8z"/><path fill="#ffc72e" d="M56 36L41 62h9l-5 20 17-28h-9l9-18z"/>';
+  return `<svg viewBox="0 0 100 112" aria-hidden="true"><path d="M2 2h96v58c0 26-20 42-48 50C22 102 2 86 2 60z" fill="${R.bg}" stroke="${i === 6 ? '#ffc72e' : '#22264d'}" stroke-width="4"/>${art}</svg>`;
 };
 const levelBar = () => { const x = xpNow(), l = Ranks.level(x), a = Ranks.total(l), b = Ranks.total(l + 1); return `<p class="lvl">Level ${l}<small>${x - a} of ${b - a} XP</small><i style="--p:${(x - a) / (b - a)}"></i></p>`; };
 const rankCard = () => { const c = me.comp, i = Ranks.rank(c.points), n = Ranks.RANKS[i + 1]; return `<div class="rank">${badge(i)}<div><b>${Ranks.RANKS[i].n}</b><span>${c.points} points${n ? `, ${n.at - c.points} to ${n.n}` : '. The top rank'}</span></div></div>`; };
@@ -128,7 +128,7 @@ function click(cap) {
 }
 
 /* ---------- Board ---------- */
-const arrow = (a, z, flip, col = '#10211f') => {
+const arrow = (a, z, flip, col = '#22264d') => {
   const xy = s => { const f = s & 7, r = s >> 4; return flip ? [7.5 - f, r + 0.5] : [f + 0.5, 7.5 - r]; };
   const [x1, y1] = xy(a), [x2, y2] = xy(z), l = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / l, uy = (y2 - y1) / l, bx = x2 - ux * 0.42, by = y2 - uy * 0.42;
   return `<svg class="arrow" viewBox="0 0 8 8" aria-hidden="true"><path d="M${x1} ${y1}L${bx} ${by}" stroke="${col}" stroke-width=".17" stroke-linecap="round" opacity=".85"/><path d="M${x2 - ux * 0.05} ${y2 - uy * 0.05}L${bx - uy * 0.24} ${by + ux * 0.24}L${bx + uy * 0.24} ${by - ux * 0.24}z" fill="${col}" opacity=".85"/></svg>`;
@@ -354,28 +354,92 @@ function end(r) {
   gameDone();
   say(headline() + '. ' + r.why);
   save(); if (inGame()) { const L = S.game.log, d = L[L.length - 1]; drawGame(d && r.why === 'checkmate' ? [sq(d.from), sq(d.to)] : null); bars(); panel(); }
-  nav();
+  nav(); finale(S);
 }
 const headline = () => { const r = S.result; if (r.off) return 'Game cancelled'; if (!r.winner) return 'Draw'; if (S.mode === 'local') return full(r.winner) + ' wins'; return r.winner === S.you ? 'You win' : (S.names[r.winner] + ' wins'); };
+
+/* ---------- The ending ---------- */
+const because = r => ('By ' + r.why + '.').replace('By cancelled, ', '').replace('By cancelled.', 'It ended before both players had moved.').replace('By time ran', 'Time ran').replace('By opponent left', 'Your opponent left').replace('By not enough', 'Not enough');
+function tune(kind) {
+  if (!pref.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime + 0.02;
+    const N = { win: [[523, 0, 0.16], [659, 0.13, 0.16], [784, 0.26, 0.16], [1047, 0.39, 0.7], [784, 0.39, 0.7], [1319, 0.52, 0.7]], loss: [[392, 0, 0.22], [349, 0.2, 0.22], [311, 0.4, 0.22], [262, 0.6, 0.7]], draw: [[440, 0, 0.2], [440, 0.22, 0.5]] }[kind];
+    for (const [f, at, len] of N) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(0.16, t + at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + at + len); o.connect(g).connect(ac.destination); o.start(t + at); o.stop(t + at + len + 0.02); }
+  } catch { /* no sound available */ }
+}
+function confetti(s) {
+  if (calm.matches) return;
+  const c = $('confetti'), x = c.getContext('2d'), k = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight, R = $('stage').getBoundingClientRect(), t0 = performance.now(), D = Math.random, A = [];
+  c.width = W * k; c.height = H * k; c.hidden = false; const my = c.run = {};
+  for (let i = 0; i < 170; i++) { const l = i & 1; A.push({ x: l ? R.left : R.right, y: R.top + R.height * 0.75, vx: (l ? 1 : -1) * (120 + D() * 620), vy: -(420 + D() * 780), w: 7 + D() * 9, h: 5 + D() * 6, a: D() * 6, va: (D() - 0.5) * 14, t: D() * 0.35, c: ['#ffc72e', '#e2503c', '#fffdf4', '#4a94dc', '#5cb863'][i % 5] }); }
+  let last = t0;
+  (function step(now) {
+    if (c.run !== my) return; const e = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (e > 4 || S !== s || !inGame()) { c.hidden = true; return; }
+    x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); x.globalAlpha = Math.min(1, (4 - e) / 0.8);
+    for (const p of A) { if (e < p.t) continue; p.vy += 1150 * dt; p.vx *= 1 - 1.1 * dt; if (p.vy > 330) p.vy = 330; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.scale(1, Math.cos(p.a * 1.7)); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore(); }
+    requestAnimationFrame(step);
+  })(t0);
+}
+// The beaten king tips over first, then the banner lands. s.finale is 'on' while the banner is up.
+function finale(s) {
+  const w = s.result.winner; if (s.result.off) return;
+  if (w && inGame() && !calm.matches) { const c = cell(w === 'w' ? s.game.bk : s.game.wk), v = c && c.querySelector('svg'); if (v && v.animate) { c.style.zIndex = 4; v.style.transformOrigin = '50% 85%'; v.animate([{ transform: 'none' }, { transform: 'rotate(-13deg)', offset: 0.25 }, { transform: 'rotate(9deg)', offset: 0.5 }, { transform: 'rotate(88deg)' }], { duration: 720, delay: 200, fill: 'forwards', easing: 'ease-in' }); } }
+  setTimeout(() => { if (S === s && s.result && s.at === null && !s.review) { s.finale = 'on'; drawFinale(); } }, calm.matches ? 0 : w ? 1050 : 450);
+}
+let shown = null;
+// A number that counts up to what you won or lost.
+function tally(box, v, unit) {
+  const e = document.createElement('em'), put = n => { e.innerHTML = (n < 0 ? '\u2212' : '+') + Math.abs(n) + `<small>${unit}</small>`; }; if (v < 0) e.className = 'minus'; box.prepend(e);
+  if (calm.matches || !v) return put(v); put(0); const t0 = performance.now() + 900;
+  const go = () => { const k = Math.min(1, Math.max(0, (performance.now() - t0) / 700)); put(Math.round(v * (1 - (1 - k) ** 3))); if (k < 1 && e.isConnected) setTimeout(go, 33); }; go();
+}
+function drawFinale() {
+  const e = $('ending'), s = S, on = !!s && s.finale === 'on' && inGame(); if (!on) { e.hidden = true; if (!s || s.finale !== 'on') { shown = null; e.innerHTML = ''; } return; }
+  const w = s.result.winner, won = !!w && (s.mode === 'local' || w === s.you), n = s.game.log.length;
+  if (shown !== s) {
+    shown = s; const t = !w ? 'Draw' : s.mode === 'local' ? full(w) + ' wins!' : won ? 'You win!' : 'You lose', king = c => `<svg viewBox="0 0 45 45" class="${c}" aria-hidden="true"><use href="#p6"/></svg>`;
+    const why = !w ? because(s.result) : s.result.why === 'checkmate' ? `Checkmate in ${Math.ceil(n / 2)} ${n > 2 ? 'moves' : 'move'}.` : because(s.result);
+    e.className = won ? 'won' : w ? 'lost' : ''; e.hidden = false;
+    e.innerHTML = (won ? '<div class="rays"></div>' : '') + `<div class="in2"><div class="crest ${!w ? 'two' : won ? '' : 'fell'}">${!w ? king('w') + king('b') : king(won ? w : s.you)}</div><h2 class="${t.length > 8 ? 'long' : ''}" aria-label="${t}">${[...t].map((c, i) => `<span style="--i:${i}" aria-hidden="true">${c}</span>`).join('')}</h2><p class="why">${esc(!won && w && s.mode === 'bot' ? s.names[w] + ' wins. ' + why : why)}</p><div class="xp"></div><div class="does"></div></div>`;
+    if (!s.cheered) { s.cheered = true; tune(won ? 'win' : w ? 'loss' : 'draw'); if (won) confetti(s); }
+  }
+  e.hidden = false; const x = e.querySelector('.xp');
+  if (!x.firstChild && s.change) { const c = s.change[s.you], a = Ranks.rank(c.now - c.diff), b = Ranks.rank(c.now); x.insertAdjacentHTML('beforeend', s.comp ? `<div class="gain"><div class="rank">${badge(b)}<div><b>${b > a ? 'Rank up! ' : ''}${Ranks.RANKS[b].n}</b><span>${c.now} points now</span></div></div></div>` : `<div class="gain"><p><span>${c.now} rating now</span></p></div>`); tally(x.lastElementChild, c.diff, s.comp ? 'points' : 'rating');
+    if (!s.xp && s.comp) { x.insertAdjacentHTML('beforeend', `<div class="gain"><p><span>${!won ? 'Win to earn XP.' : n < 10 && s.result.why !== 'checkmate' ? 'Too short a game for XP.' : 'You\'ve had today\'s XP from this player.'}</span></p></div>`); tally(x.lastElementChild, 0, 'XP'); } }
+  if (s.xp && !x.querySelector('.track')) {
+    const now = s.xp.now, l0 = s.xp.was, l1 = Ranks.level(now), at = (v, l) => 100 * (v - Ranks.total(l)) / (Ranks.total(l + 1) - Ranks.total(l));
+    x.insertAdjacentHTML('beforeend', `<div class="gain"><p><span>Level ${l0}</span></p><div class="track"><i style="width:${at(now - s.xp.gain, l0)}%"></i></div></div>`);
+    const g = x.lastElementChild; tally(g, s.xp.gain, 'XP'); const i = g.querySelector('i'), name = g.querySelector('span');
+    setTimeout(() => { if (l1 === l0) { i.style.width = at(now, l0) + '%'; return; } i.style.width = '100%'; setTimeout(() => { name.textContent = `Level up! You're level ${l1}`; name.className = 'up'; name.style.display = 'inline-block'; i.style.transition = 'none'; i.style.width = '0'; void i.offsetWidth; i.style.transition = ''; i.style.width = at(now, l1) + '%'; if (l1 >= Ranks.UNLOCK && l0 < Ranks.UNLOCK) g.insertAdjacentHTML('beforeend', '<p style="margin-top:7px">Competitive is unlocked!</p>'); }, calm.matches ? 0 : 850); }, calm.matches ? 0 : 1250);
+  }
+  const main = s.mode === 'bot' ? btn('again', 'Play again', '') : s.mode === 'local' ? btn('new', 'New game', '') : s.comp ? btn('nextcomp', 'Next opponent', '') : btn('rematch', s.rematch === s.you ? 'Rematch asked' : s.rematch ? 'Accept rematch' : 'Rematch', '', s.rematch === s.you ? 'disabled' : ''), h = main + (n > 1 ? btn('review', 'Review game') : '') + btn('board', 'See the board'), box = e.querySelector('.does');
+  if (box.dataset.h !== h) { const f = box.contains(document.activeElement) || !box.dataset.h; box.dataset.h = h; box.innerHTML = h; if (f) { const b = box.querySelector('button:not([disabled])'); b.focus({ preventScroll: true }); } }
+}
+const closeFinale = () => { if (S) S.finale = ''; drawFinale(); };
 
 /* ---------- Review ---------- */
 const chance = cp => 100 / (1 + Math.exp(-0.00368 * Math.max(-1500, Math.min(1500, cp)))); // rough winning chances
 async function review() {
   const me = S, L = S.game.log, R = S.review = { rows: [], done: false, n: 0, all: L.length + 1 };
   panel();
-  const ev = [];
+  const ev = [], fin = me.game.over(), at = i => new Game(i ? L[i - 1].fen : me.game.startFen), note = t => { R.say = t; const b = $('prog'); if (b) b.textContent = t; };
+  // A finished position is worth exactly its result, also when the draw came from repeating moves.
+  const look = async (i, ms) => { const g = at(i), o = i === L.length && fin && !fin.winner ? 0 : !g.moves().length ? (g.check() ? -Engine.MATE : 0) : null, r = o !== null ? { score: o } : await ask({ cmd: 'think', fen: g.fen(), ms }); return { w: r.score * g.t, best: r.uci }; };
+  const lost = i => { const k = L[i].color === 'w' ? 1 : -1; return L[i].uci === ev[i].best ? 0 : Math.max(0, chance(ev[i].w * k) - chance(ev[i + 1].w * k)); };
   for (let i = 0; i <= L.length; i++) {
-    const g = new Game(i ? L[i - 1].fen : me.game.startFen), o = !g.moves().length ? (g.check() ? -Engine.MATE : 0) : null;
-    const r = o !== null ? { score: o } : await ask({ cmd: 'think', fen: g.fen(), ms: 140 });
-    if (S !== me || S.review !== R) return;
-    ev.push({ w: r.score * g.t, best: r.uci }); R.n = i + 1;
-    const b = $('prog'); if (b) b.textContent = `Reviewing move ${Math.min(L.length, i + 1)} of ${L.length}`;
+    const e = await look(i, 140); if (S !== me || S.review !== R) return;
+    ev.push(e); R.n = i + 1; note(`Reviewing move ${Math.min(L.length, i + 1)} of ${L.length}`);
   }
+  // The quick look can be wrong in sharp positions, so every moment it would flag gets a longer one. The biggest come first.
+  const again = new Set(); for (const i of L.map((d, i) => i).filter(i => lost(i) >= 4).sort((a, b) => lost(b) - lost(a)).slice(0, 14)) again.add(i).add(i + 1);
+  let n = 0; for (const i of again) { note(`Double-checking the big moments, ${++n} of ${again.size}`); const e = await look(i, 600); if (S !== me || S.review !== R) return; ev[i] = e; }
   const loss = { w: [], b: [] };
   R.rows = L.map((d, i) => {
-    const k = d.color === 'w' ? 1 : -1, a = chance(ev[i].w * k), z = chance(ev[i + 1].w * k), v = d.uci === ev[i].best ? 0 : Math.max(0, a - z);
+    const v = lost(i);
     loss[d.color].push(v);
-    const g = new Game(i ? L[i - 1].fen : me.game.startFen), m = ev[i].best && g.move(ev[i].best);
+    const g = at(i), m = ev[i].best && g.move(ev[i].best);
     return { cp: ev[i + 1].w, v, best: ev[i].best, san: m ? m.san : '', tag: v >= 22 ? '??' : v >= 12 ? '?' : v >= 6 ? '?!' : '' };
   });
   R.start = ev[0].w;
@@ -390,8 +454,8 @@ function chart() {
   const w = c.clientWidth || 340, h = 92, R = S.review.rows, pts = [S.review.start, ...R.map(r => r.cp)].map((v, i, a) => [i * w / Math.max(1, a.length - 1), h - chance(v) * h / 100]);
   const at = plies(), x = pts[at] ? pts[at][0] : 0;
   c.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  c.innerHTML = `<path d="M0 ${h}${pts.map(p => `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('')}L${w} ${h}z" fill="#e4ecd8"/><path d="M0 ${h / 2}H${w}" stroke="#6f9486" stroke-dasharray="3 4"/>` +
-    R.map((r, i) => r.tag.startsWith('?') && r.tag !== '?!' ? `<circle cx="${pts[i + 1][0]}" cy="${pts[i + 1][1]}" r="5" fill="#ff7f5c" stroke="#10211f" stroke-width="1.5"/>` : '').join('') + `<path d="M${x} 0V${h}" stroke="#ff7f5c" stroke-width="2"/>`;
+  c.innerHTML = `<path d="M0 ${h}${pts.map(p => `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('')}L${w} ${h}z" fill="#8fd0f2"/><path d="M0 ${h / 2}H${w}" stroke="#8a90b0" stroke-dasharray="3 4"/>` +
+    R.map((r, i) => r.tag.startsWith('?') && r.tag !== '?!' ? `<circle cx="${pts[i + 1][0]}" cy="${pts[i + 1][1]}" r="5" fill="#d4452f" stroke="#22264d" stroke-width="1.5"/>` : '').join('') + `<path d="M${x} 0V${h}" stroke="#d4452f" stroke-width="2"/>`;
   c.onclick = e => { const b = c.getBoundingClientRect(); goto(Math.round((e.clientX - b.left) / b.width * R.length)); };
 }
 
@@ -410,7 +474,7 @@ const btn = (d, t, c = 'alt', x = '') => `<button type="button" class="btn ${c}"
 function gamePanel() {
   const g = S.game, r = S.result, n = g.log.length, R = S.review;
   let h = '', title = r ? headline() : S.mode === 'local' ? full(g.turn()) + ' to move' : g.turn() === S.you ? 'Your move' : S.mode === 'bot' ? LEGENDS[S.level].n + ' is thinking' : 'Their move';
-  h += `<h1>${esc(title)}</h1><p class="sub">${r ? 'By ' + esc(r.why) + '.' : g.check() ? 'Check!' : esc(opening(g) || 'New game')}</p>`.replace('By cancelled, ', '').replace('By cancelled.', 'It ended before both players had moved.').replace('By time ran', 'Time ran').replace('By opponent left', 'Your opponent left').replace('By not enough', 'Not enough');
+  h += `<h1>${esc(title)}</h1><p class="sub">${r ? esc(because(r)) : g.check() ? 'Check!' : esc(opening(g) || 'New game')}</p>`;
   if (r && S.change) {
     const x = S.change[S.you], d = `(${x.diff > 0 ? '+' : ''}${x.diff})`, a = Ranks.rank(x.now - x.diff), b = Ranks.rank(x.now);
     h += S.comp ? `<div class="rank">${badge(b)}<div><b>${Ranks.RANKS[b].n}</b><span>${b > a ? 'Rank up! ' : b < a ? 'Rank down. ' : ''}${x.now} points ${d}</span></div></div>` : `<div class="stat">Your rating is now ${x.now} ${d}.</div>`;
@@ -423,11 +487,11 @@ function gamePanel() {
     if (n < 2) h += `<div class="stat">Each side has a minute to make its first move. The clocks start after that.</div>`;
   }
   if (r && S.mode === 'live' && S.rematch && S.rematch !== S.you) h += '<div class="stat good">Your opponent wants a rematch.</div>';
-  if (R && !R.done) h += `<div class="stat" id="prog">Reviewing move ${R.n} of ${n}</div>`;
+  if (R && !R.done) h += `<div class="stat" id="prog">${R.say || `Reviewing move 1 of ${n}`}</div>`;
   if (R && R.done) {
     h += `<div class="acc"><div><b>${R.acc.w ?? '–'}%</b>White accuracy</div><div><b>${R.acc.b ?? '–'}%</b>Black accuracy</div></div><svg id="chart" role="img" aria-label="Winning chances through the game. Higher is better for White."></svg>`;
     const i = plies() - 1, x = R.rows[i], d = g.log[i];
-    if (x) h += `<div class="stat ${x.tag === '??' ? 'bad' : ''}">${x.tag ? `${esc(d.san)} was ${{ '??': 'a blunder', '?': 'a mistake', '?!': 'a small slip' }[x.tag]}. ${esc(x.san)} was better.` : `${esc(d.san)} ${x.v < 0.5 ? 'was the best move, or as good.' : 'was a sound move.'}`} ${esc(pawns(x.cp))}.</div>`;
+    if (x) h += `<div class="stat ${x.tag === '??' ? 'bad' : ''}">${x.tag ? `${esc(d.san)} was ${{ '??': 'a blunder', '?': 'a mistake', '?!': 'a small slip' }[x.tag]}. ${esc(x.san)} was better.` : `${esc(d.san)} ${d.uci === x.best ? 'was the computer\'s pick too.' : x.v < 0.5 ? 'was a good move.' : 'was a sound move.'}`} ${d.san.endsWith('#') ? 'That\'s checkmate' : esc(pawns(x.cp))}.</div>`;
   }
   h += moveList() + '<div class="tools">';
   if (!r) {
@@ -598,12 +662,12 @@ function drawJourney() {
   const now = trek.n + 1, c = J.chapter ?? Math.floor(trek.n / CHAPTER), first = c * CHAPTER + 1, X = i => { const r = Math.floor(i / 5), k = i % 5; return 100 + (r % 2 ? 4 - k : k) * 150; }, Y = i => 90 + Math.floor(i / 5) * 128 + (i % 2 ? 16 : -8);
   // The road snakes across four rows and carries on into the next chapter.
   const line = n => { let d = `M${X(0) - 120} ${Y(0)}L${X(0)} ${Y(0)}`; for (let i = 1; i < n; i++) d += i % 5 ? `L${X(i)} ${Y(i)}` : `C${X(i) + (X(i) > 400 ? 90 : -90)} ${Y(i - 1)} ${X(i) + (X(i) > 400 ? 90 : -90)} ${Y(i)} ${X(i)} ${Y(i)}`; return d; };
-  const done = Math.max(0, Math.min(CHAPTER, trek.n - first + 2)); let h = `<path d="${line(CHAPTER)}L-20 ${Y(19)}" fill="none" stroke="#2f5650" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>`;
-  if (done > 0) h += `<path d="${line(done)}" fill="none" stroke="#f5d547" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const done = Math.max(0, Math.min(CHAPTER, trek.n - first + 2)); let h = `<path d="${line(CHAPTER)}L-20 ${Y(19)}" fill="none" stroke="#f1cf83" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (done > 0) h += `<path d="${line(done)}" fill="none" stroke="#d4452f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
   for (let i = 0; i < CHAPTER; i++) {
     const l = first + i, x = X(i), y = Y(i), big = l % 10 === 0, r = big ? 39 : 29, beat = l <= trek.n, cur = l === now;
-    const node = `<circle class="n" cx="${x}" cy="${y}" r="${r}" fill="${beat ? '#f5d547' : cur ? '#eef6ee' : '#24443f'}" stroke="${beat || cur ? '#10211f' : '#3a625a'}" stroke-width="4"/><text x="${x}" y="${y + 11}" fill="${beat || cur ? '#13211d' : '#a9c4b9'}">${l}</text>${beat ? `<text class="s" x="${x}" y="${y + r + 21}">${starText(+trek.stars[l - 1])}</text>` : ''}`;
-    h += (cur ? `<circle class="now" cx="${x}" cy="${y}" r="${r + 8}" fill="none" stroke="#f5d547" stroke-width="5"/>` : '') + (beat || cur ? `<a href="#level" data-lv="${l}" aria-label="Level ${l}${beat ? ', ' + trek.stars[l - 1] + ' of 3 stars' : ', next'}">${node}</a>` : node);
+    const node = `<circle class="n" cx="${x}" cy="${y}" r="${r}" fill="${beat ? '#ffc72e' : cur ? '#fffdf6' : '#a6dcf5'}" stroke="${beat || cur ? '#22264d' : '#6fb4d8'}" stroke-width="4"/><text x="${x}" y="${y + 11}" fill="${beat || cur ? '#22264d' : '#33608a'}">${l}</text>${beat ? `<text class="s" x="${x}" y="${y + r + 21}">${starText(+trek.stars[l - 1])}</text>` : ''}`;
+    h += (cur ? `<circle class="now" cx="${x}" cy="${y}" r="${r + 8}" fill="none" stroke="#d4452f" stroke-width="5"/>` : '') + (beat || cur ? `<a href="#level" data-lv="${l}" aria-label="Level ${l}${beat ? ', ' + trek.stars[l - 1] + ' of 3 stars' : ', next'}">${node}</a>` : node);
   }
   $('jmain').innerHTML = `<div class="jtop"><div><h1>Journey</h1><p class="lead">${trek.n ? `${trek.n} ${trek.n === 1 ? 'level' : 'levels'} beaten, ${starSum()} stars.` : 'Beat a level to unlock the next. It never runs out.'}</p></div>${btn('trekPlay', 'Play level ' + now, '')}</div><svg id="road" viewBox="0 0 800 570" role="group" aria-label="Map of levels ${first} to ${first + 19}">${h}</svg><div class="jnav">${btn('jprev', 'Back', 'alt', c ? '' : 'disabled')}<b>${PLACES[c % PLACES.length]}, levels ${first} to ${first + 19}</b>${btn('jnext', 'Ahead')}</div>`;
   drawLeaders();
@@ -1013,6 +1077,7 @@ function panel() {
   const c = p.querySelector('.moves [aria-current]'), box = p.querySelector('.moves');
   if (c && box) box.scrollTop = c.offsetTop - box.offsetTop - box.clientHeight / 2;
   if (inGame() && S.review && S.review.done) chart();
+  drawFinale();
 }
 function render() {
   nav();
@@ -1037,7 +1102,7 @@ function onHash() {
   if (route === 'online' && link.ready) link.send({ t: 'status' });
   render(); if (was !== route) scrollTo(0, 0);
 }
-function goto(n) { n = Math.max(0, Math.min(S.game.log.length, n)); const w = plies(); S.at = n === S.game.log.length && !(S.review && S.review.done) ? null : n; const d = S.game.log[n - 1]; drawGame(n === w + 1 && d ? [sq(d.from), sq(d.to)] : null); bars(); panel(); }
+function goto(n) { n = Math.max(0, Math.min(S.game.log.length, n)); const w = plies(); S.finale = ''; S.at = n === S.game.log.length && !(S.review && S.review.done) ? null : n; const d = S.game.log[n - 1]; drawGame(n === w + 1 && d ? [sq(d.from), sq(d.to)] : null); bars(); panel(); }
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } }
 
 const acts = {
@@ -1116,6 +1181,8 @@ $('panel').addEventListener('click', e => {
   if (d.les) return openLesson('rule', +d.les);
   if (d.ope) return openLesson('open', +d.ope);
 });
+$('ending').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b || b.disabled) return; const d = b.dataset.do; if (d === 'board') return closeFinale(); if (d === 'review') closeFinale(); acts[d](); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ending').hidden && inGame()) { e.stopImmediatePropagation(); e.preventDefault(); closeFinale(); } }, true);
 $('challenges').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) acts[b.dataset.do](); });
 $('panel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'friend' && link.ready) acts.challenge(); });
 $('panel').addEventListener('input', e => { if (e.target.id === 'friend') S0.friend = e.target.value; if (e.target.id === 'nick') { pref.name = e.target.value.trim(); keep(); } });
@@ -1139,7 +1206,7 @@ $('cast').onclick = e => { const a = e.target.closest('a'); if (a) { pref.level 
 { // A chequered floor running towards the horizon.
   let h = ''; const ys = [566, 576, 591, 612, 640], X = (c, y) => 860 + (c - 11) * (y - 520) * 1.55;
   for (let r = 0; r < 4; r++) for (let c = 0; c < 22; c++) if ((r + c) & 1) h += `<path d="M${X(c, ys[r])} ${ys[r]}L${X(c + 1, ys[r])} ${ys[r]}L${X(c + 1, ys[r + 1])} ${ys[r + 1]}L${X(c, ys[r + 1])} ${ys[r + 1]}z"/>`;
-  $('floor').innerHTML = `<g fill="#24514a">${h}</g>`;
+  $('floor').innerHTML = `<g fill="#6cc274">${h}</g>`;
 }
 { // Pick up an unfinished game from last time.
   const v = store.get('game', null);
