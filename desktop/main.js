@@ -54,12 +54,15 @@ function open() {
   const outside = u => { try { if (new URL(u).protocol === 'https:') shell.openExternal(u); } catch { /* not a link */ } };
   win.webContents.setWindowOpenHandler(({ url }) => { outside(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (new URL(url).origin !== home) { e.preventDefault(); outside(url); } });
-  win.webContents.session.setPermissionRequestHandler((w, p, ok) => ok(p === 'clipboard-sanitized-write'));
-  win.once('ready-to-show', () => win.show()); win.on('closed', () => { win = null; });
+  win.webContents.session.setPermissionRequestHandler((w, p, ok) => ok(p === 'clipboard-sanitized-write' || p === 'fullscreen'));
+  win.webContents.on('before-input-event', (e, k) => { if (k.type === 'keyDown' && k.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });
+  win.once('ready-to-show', () => { win.maximize(); win.show(); }); win.on('closed', () => { win = null; });
   win.loadURL(home + '/');
 }
 const listen = port => new Promise((ok, no) => { server.once('error', no); server.listen(port, '127.0.0.1', () => { server.removeListener('error', no); ok(server.address().port); }); });
 
+const CHECK = process.env.ROOKWRATH_SHOT; // set by the build check, which plays with its own empty save folder
+if (CHECK) app.setPath('userData', fs.mkdtempSync(path.join(require('os').tmpdir(), 'rookwrath-check-')));
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -69,10 +72,13 @@ else {
     remote = await findServer();
     let port; try { port = await listen(PORT); } catch { port = await listen(0); }
     home = 'http://127.0.0.1:' + port; open();
-    if (process.env.ROOKWRATH_SHOT) win.webContents.once('did-finish-load', () => setTimeout(async () => { // used by the build check
+    if (CHECK) win.webContents.once('did-finish-load', () => setTimeout(async () => { try {
       fs.writeFileSync(process.env.ROOKWRATH_SHOT, (await win.webContents.capturePage()).toPNG());
-      const r = await win.webContents.executeJavaScript(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));location.hash='#play';await W(300);document.querySelector('[data-do=start]').click();await W(300);document.querySelector('#board [data-s="20"]').click();document.querySelector('#board [data-s="52"]').click();for(let i=0;i<80&&document.querySelectorAll('.moves button').length<2;i++)await W(100);const m=document.querySelector('.moves').innerText.replace(/\\n/g,' ');location.hash='#online';await W(500);return JSON.stringify({moves:m,online:document.querySelector('#panel .stat').textContent,download:!document.getElementById('dl').hidden,font:document.fonts.check('20px "Big Shoulders Display"')})})()`);
-      fs.writeFileSync(process.env.ROOKWRATH_SHOT + '.json', r); app.quit();
+      await win.webContents.executeJavaScript(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));location.hash='#play';await W(300);document.querySelector('[data-do=start]').click();await W(300);document.querySelector('#board [data-s="20"]').click();document.querySelector('#board [data-s="52"]').click();for(let i=0;i<80&&document.querySelectorAll('.moves button').length<2;i++)await W(100);const m=document.querySelector('.moves').innerText.replace(/\\n/g,' ');await W(300);window.shot=m;return m})()`);
+      fs.writeFileSync(process.env.ROOKWRATH_SHOT + '.game.png', (await win.webContents.capturePage()).toPNG());
+      const r2 = await win.webContents.executeJavaScript(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),m=window.shot;location.hash='#online';await W(500);const v=await (await fetch('voices/juno.bin')).arrayBuffer(),p=Voices.juno[Coach.key(Coach.COACHES[0].hello)],a=await new OfflineAudioContext(1,1,24000).decodeAudioData(v.slice(p[0],p[0]+p[1]));return JSON.stringify({moves:m,voice:a.duration,online:document.querySelector('#panel .stat').textContent,download:!document.getElementById('dl').hidden,font:document.fonts.check('20px "Big Shoulders Display"')})})()`);
+      fs.writeFileSync(process.env.ROOKWRATH_SHOT + '.json', r2); app.quit();
+      } catch (e) { fs.writeFileSync(CHECK + '.json', 'failed: ' + e); app.exit(1); }
     }, 1500));
   });
 }
