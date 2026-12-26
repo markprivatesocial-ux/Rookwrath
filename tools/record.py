@@ -73,12 +73,11 @@ REF = {}
 for who, c in CAST.items():
     for mood, order in {'hello': ['teach', 'hello'], 'yes': ['hello', 'yes'], 'no': ['teach', 'no'], 'teach': ['hello', 'teach']}.items():
         REF[who, mood] = base.create_voice_clone_prompt(ref_audio=(np.concatenate([clip(who, order[0]), gap, clip(who, order[1])]), SR), ref_text=' '.join(c['says'][k] for k in order))[0]
-for r in range(6):
-    L = [j for j in todo if good(j) < 2] if r < 4 else [j for j in todo if not good(j)]
-    if r < 2: L = todo if r == 0 else [j for j in todo if good(j) < 3]
+for r in range(4):
+    L = [j for j in todo if not good(j)]
     if not L: break
     for i, B in enumerate(batches(L)):
-        torch.manual_seed(100 * r + i); ws, _ = base.generate_voice_clone(text=[j['say'] for j in B], language=['English'] * len(B), voice_clone_prompt=[REF[j['who'], j['mood']] for j in B], max_new_tokens=cap(B)); judge(B, ws, 'cloned'); keep(); log('  batch', i + 1, len(B), 'lines', round(time.time() - t0), 's', round(torch.cuda.max_memory_allocated() / 1e9, 1), 'GB')
+        torch.manual_seed(100 * r + i + len(done[L[0]['who'], L[0]['key']]) * 1000 if (L[0]['who'], L[0]['key']) in done else 100 * r + i); ws, _ = base.generate_voice_clone(text=[j['say'] for j in B], language=['English'] * len(B), voice_clone_prompt=[REF[j['who'], j['mood']] for j in B], max_new_tokens=cap(B)); judge(B, ws, 'cloned'); keep(); log('  batch', i + 1, len(B), 'lines', round(time.time() - t0), 's', round(torch.cuda.max_memory_allocated() / 1e9, 1), 'GB')
     log('round', r + 1, len(L), 'lines,', sum(not good(j) for j in todo), 'without a good take,', round(time.time() - t0), 's')
 bad = 0; like = {}
 for j in todo:
