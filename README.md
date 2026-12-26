@@ -2,7 +2,7 @@
 
 ![Rookwrath](docs/rookwrath.png)
 
-A free chess game: seven computer opponents, endless puzzles, daily challenges, lessons and game review. No ads, nothing locked.
+A free chess game with no ads. Challenge a friend by username, play people online, take on seven computer opponents, or work through endless puzzles, daily challenges and a Journey that never ends. Four coaches teach you the game if you're new.
 
 ## Download
 
@@ -10,21 +10,35 @@ A free chess game: seven computer opponents, endless puzzles, daily challenges, 
 
 Windows may say it doesn't recognise the app, because it isn't signed. Choose **More info**, then **Run anyway**.
 
-The game works without an internet connection. Accounts and online 1v1 games need the online server below.
+Not on Windows? [Play in your browser](https://rookwrath.onrender.com) instead. Your account works in both.
+
+Every version is on the [Releases page](https://github.com/markprivatesocial-ux/Rookwrath/releases).
+
+## Play a friend
+
+1. You both open **Play online** and create a free account. No email needed.
+2. Pick a game time, type your friend's username under **Challenge a friend**, and press **Challenge**.
+3. They need the game open to see it. If they don't have an account, press **Send a link instead**.
+
+Bots, puzzles, challenges and lessons also work without an internet connection.
 
 # For whoever runs Rookwrath
 
-## Put it on the internet
+## Update the live server
 
-You need a GitHub account, a Render account and a domain name.
+The server runs on Render and doesn't update itself when files here change. In Render open Rookwrath and choose **Manual Deploy**. That restarts it and ends any games being played, so do it when nobody is on.
 
-1. **Upload the code.** On github.com make a new private repository, choose "uploading an existing file", and drag in everything from this folder except `node_modules`. Commit.
+## Put your own copy on the internet
+
+You need a GitHub account and a Render account. A domain name is optional.
+
+1. **Upload the code.** On github.com make a new repository, choose "uploading an existing file", and drag in everything from this folder except `node_modules`. Commit.
 2. **Start the site.** On render.com choose New, then Blueprint, and pick that repository. Render reads `render.yaml` and starts the site at an address ending in `.onrender.com`. Online games work there straight away.
 3. **Add your domain.** Buy it from any domain registrar. In Render open the service, then Settings, then Custom Domains, and add it. Render shows the DNS records to copy into your registrar's DNS page.
 
 **Before step 2, make the free database.** Sign up at neon.com, create a project, and copy its connection string. Render asks for it as `DATABASE_URL`. Accounts, ratings and reports are kept there. Treat that string like a password and never put it in the code.
 
-Render's free plan puts the site to sleep after 15 minutes without visitors, and waking takes about a minute. Accounts are safe, but a game in progress ends if the server restarts. For an always-on site, change `plan: free` to `plan: starter` in `render.yaml`; that costs money.
+Render's free plan puts the site to sleep after 15 minutes without visitors, and waking takes about a minute. Accounts are safe, but a game in progress ends if the server restarts. For an always-on site, pick a paid size under **Compute** in Render. The smallest was $7 a month in December 2026.
 
 4. **Make yourself the admin.** Sign up on your new site straight away. In Render open the service, then Environment, copy `ADMIN_CODE`, then open your site's address with `/admin` on the end and enter it there. That works once, for one person.
 Any host that runs Node.js 22.13 or newer also works: `npm ci`, then `npm start`. A `Dockerfile` is included.
@@ -40,7 +54,7 @@ Open http://localhost:3000 in two browser windows to play yourself.
 
 ## Switch on online play in the downloaded game
 
-Once the server is running, put its address in `server.json`, for example `{ "server": "https://rookwrath.onrender.com" }`, and commit. Downloaded games pick it up the next time they start.
+This is already on. Downloaded games read the server's address from `server.json` each time they start, so if the address ever changes, change it there and commit. In your own copy, also change `REPO` in `desktop/main.js` and `repo` in `public/config.js`.
 
 ## Release a new version of the game
 
