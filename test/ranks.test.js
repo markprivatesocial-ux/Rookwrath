@@ -23,6 +23,15 @@ test('levels, eight ranks and the widening search', () => {
   assert.equal(R.RANKS.length, 8); assert.equal(R.rank(R.START), 0); R.RANKS.forEach((r, i) => { assert.equal(R.rank(r.at), i); if (i) assert.equal(R.rank(r.at - 1), i - 1); });
   assert.ok(R.gap(0) < R.gap(10000) && R.gap(10000) < R.gap(50000)); assert.equal(R.gap(60000), Infinity);
 });
+test('points are fair: even games mirror, upsets pay more, swings settle, nobody wins nothing', () => {
+  const P = R.points;
+  for (const [n, d] of [[0, 20], [10, 20], [40, 8], [500, 8]]) { assert.equal(P(1200, 1200, 1, n, n), d); assert.equal(P(1200, 1200, 0, n, n), -d); assert.equal(P(1200, 1200, 0.5, n, n), 0); }
+  for (let gap = -900; gap <= 900; gap += 25) for (const n of [0, 5, 10, 25, 40, 100]) for (const s of [0, 0.5, 1]) assert.equal(P(1500, 1500 + gap, s, n, n) + P(1500 + gap, 1500, 1 - s, n, n), 0, 'equal experience: one side gains what the other loses');
+  for (let n = 0; n < 60; n++) { assert.ok(R.swing(n + 1) <= R.swing(n) && R.swing(n) - R.swing(n + 1) < 1, 'no sudden jump'); }
+  for (let gap = -400; gap < 400; gap += 50) { assert.ok(P(1500, 1550 + gap, 1, 50, 50) >= P(1500, 1500 + gap, 1, 50, 50)); assert.ok(P(1500, 1550 + gap, 0, 50, 50) >= P(1500, 1500 + gap, 0, 50, 50)); }
+  assert.equal(P(2000, 800, 1, 50, 50), 1); assert.equal(P(800, 2000, 0, 50, 50), -1); assert.ok(P(1300, 1500, 0.5, 50, 50) > 0 && P(1500, 1300, 0.5, 50, 50) < 0);
+  assert.equal(P(100, 1500, 0, 50, 50), 0); assert.ok(P(1200, 1200, 0, 50, 3) > P(1200, 1200, 0, 50, 50), 'losing to a newcomer costs a settled player less');
+});
 test('bot wins give XP only for a real checkmate, up to a daily limit', async () => {
   const w = { level: 6, you: 'b', moves: MATE.join(' ') };
   assert.equal((await post('win', w)).status, 401);

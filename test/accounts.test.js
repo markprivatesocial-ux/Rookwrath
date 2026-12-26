@@ -70,7 +70,7 @@ test('matchmaking needs an account, changes ratings, never pairs you with yourse
   await api('POST', 'block', { name: 'Bob_7', on: false }, ann.cookie); b.send({ t: 'find', time: T });
   const ga = await a.next('game'); await b.next('game'); assert.ok(ga.rated);
   const [w, k] = ga.you === 'w' ? [a, b] : [b, a]; await play(w, k, ga.id, ['e2e4', 'e7e5']); k.send({ t: 'resign' });
-  const o = await a.next('over'); assert.equal(o.change.w.now, 1216); assert.equal(o.change.b.now, 1184);
+  const o = await a.next('over'); assert.equal(o.change.w.now, 1220); assert.equal(o.change.b.now, 1180);
   a.ws.close(); b.ws.close(); x.ws.close();
 });
 test('admin: claim once, reports, rename, mute, suspend mid-game', async () => {
