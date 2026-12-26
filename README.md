@@ -64,6 +64,8 @@ Raise `version` in `desktop/package.json`, then open **Actions**, **Release**, *
 
 Every win earns XP. Level 5 unlocks competitive, which has its own points and eight ranks from Pawn to Rookwrath. The names, points and XP are all in `public/ranks.js`.
 
+Points work like most chess ratings: beating someone stronger is worth more, and equal players gain and lose the same. New players move about 20 points a game, easing to about 8 after 40 games.
+
 ## Journey
 
 The first 300 levels are in `public/journey.js`. After that, each player's device makes new ones, so it never ends. With an account, progress is saved on the server and shows on the leaderboard.

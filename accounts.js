@@ -88,14 +88,13 @@ function saveGame(g) {
   const W = g.w && byId(g.w), B = g.b && byId(g.b), xp = { w: null, b: null };
   if (g.rated && W && B) {
     if (g.comp) {
-      // Rank points: beating someone stronger is worth more, beating someone weaker is worth less. First games move faster.
-      const s = g.winner === 'w' ? 1 : g.winner === 'b' ? 0 : 0.5, e = 1 / (1 + 10 ** ((B.crate - W.crate) / 400));
-      const set = (u, sc, ex) => { const r = Math.max(100, Math.round(u.crate + (u.cgames < 10 ? 40 : 24) * (sc - ex))); run(`UPDATE users SET crate=?, cgames=cgames+1, ${sc === 1 ? 'cwins=cwins+1' : sc === 0 ? 'closses=closses+1' : 'cdraws=cdraws+1'} WHERE id=?`, r, u.id); return { now: r, diff: r - u.crate }; };
-      change = { w: set(W, s, e), b: set(B, 1 - s, 1 - e) };
+      const s = g.winner === 'w' ? 1 : g.winner === 'b' ? 0 : 0.5; // the formula is in public/ranks.js
+      const set = (u, o, sc) => { const r = u.crate + Ranks.points(u.crate, o.crate, sc, u.cgames, o.cgames); run(`UPDATE users SET crate=?, cgames=cgames+1, ${sc === 1 ? 'cwins=cwins+1' : sc === 0 ? 'closses=closses+1' : 'cdraws=cdraws+1'} WHERE id=?`, r, u.id); return { now: r, diff: r - u.crate }; };
+      change = { w: set(W, B, s), b: set(B, W, 1 - s) };
     } else {
-      const s = g.winner === 'w' ? 1 : g.winner === 'b' ? 0 : 0.5, e = 1 / (1 + 10 ** ((B.rating - W.rating) / 400)), k = u => u.rated < 30 ? 32 : 16;
-      const set = (u, sc, ex) => { const r = Math.max(100, Math.round(u.rating + k(u) * (sc - ex))); run(`UPDATE users SET rating=?, rated=rated+1, ${sc === 1 ? 'wins=wins+1' : sc === 0 ? 'losses=losses+1' : 'draws=draws+1'} WHERE id=?`, r, u.id); return { now: r, diff: r - u.rating }; };
-      change = { w: set(W, s, e), b: set(B, 1 - s, 1 - e) };
+      const s = g.winner === 'w' ? 1 : g.winner === 'b' ? 0 : 0.5;
+      const set = (u, o, sc) => { const r = u.rating + Ranks.points(u.rating, o.rating, sc, u.rated, o.rated); run(`UPDATE users SET rating=?, rated=rated+1, ${sc === 1 ? 'wins=wins+1' : sc === 0 ? 'losses=losses+1' : 'draws=draws+1'} WHERE id=?`, r, u.id); return { now: r, diff: r - u.rating }; };
+      change = { w: set(W, B, s), b: set(B, W, 1 - s) };
     }
   }
   // XP for a win against another account. Instant resignations and endless games with one friend don't count, so levels can't be farmed.
