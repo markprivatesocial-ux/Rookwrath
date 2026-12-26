@@ -60,7 +60,14 @@ const PAGES = {
     const [kind = 'all', off = '0'] = arg, d = await api('GET', `admin/logs?kind=${encodeURIComponent(kind)}&from=${+off || 0}`), names = { all: 'Everything', error: 'Errors', server: 'Server', account: 'Accounts', admin: 'Admin actions' };
     return `<h1>Logs</h1><div class="row">${Object.entries(names).map(([k, t]) => `<a class="btn ${k === kind ? 'go' : ''}" href="#logs/${k}" ${k === kind ? 'aria-current="true"' : ''}>${t}</a>`).join('')}</div>${table(['When', 'Kind', 'What happened'], d.rows.map(l => `<tr><td class="n">${when(l.at)}</td><td>${l.kind === 'error' ? '<mark>Error</mark>' : esc(names[l.kind] || l.kind)}</td><td>${l.name ? who(l.name) + ' ' : ''}${esc(l.text)}</td></tr>`), 'Nothing here.')}${pager(d, o => `#logs/${kind}/${o}`)}`;
   },
+  async mylevel() {
+    const u = (await api('GET', 'me')).me; if (!u) { gate(); throw new Error('Sign in first.'); } const l = Ranks.level(u.xp);
+    return `<h1>My level</h1><p class="dim">For testing. This only changes your own account, ${esc(u.name)}.</p><div class="state" role="status">You're level ${l} now, with ${u.xp} XP. ${opens(l)}</div>
+      <label for="lv">Change it to <output id="lvo" for="lv">level ${l}</output></label><input type="range" id="lv" min="1" max="50" value="${l}" data-now="${l}"><p class="dim" id="lvt">${opens(l)}</p>
+      <div class="row"><button type="button" class="btn go" data-act="level" id="lvb" disabled>Set my level</button></div><p class="dim">Your XP moves to the start of the level you pick. The <a href="#logs/admin">log</a> keeps what you had before. If the game is open, click your name in it to see the change.</p>`;
+  },
 };
+const opens = l => l >= Ranks.UNLOCK ? 'Competitive is unlocked.' : `Competitive is locked until level ${Ranks.UNLOCK}.`;
 const checks = L => `<div class="scroll"><table><tr><th>Checked</th><th>Moves judged</th><th>Engine's first choice</th><th>Pawns lost a move</th><th>Timing spread</th><th>Left the page</th><th>Looks</th></tr>${L.map(c => `<tr><td class="n">${when(c.at)}</td><td>${c.n}</td><td>${Math.round(c.best * 100)}%</td><td>${(c.loss / 100).toFixed(2)}</td><td>${Math.round(c.steady * 100)}%</td><td>${Math.round(c.away * 100)}%</td><td>${c.points >= 3 ? '<mark>Suspicious</mark>' : 'Normal'}</td></tr>`).join('')}</table></div>`;
 const punish = u => u.admin ? '' : (u.ban ? act('unban', 'Lift suspension', u.name, 'go') : act('ban', 'Suspend or ban', u.name, 'bad')) + (u.mute ? act('unmute', 'Allow challenges', u.name) : act('mute', 'Stop challenges 7 days', u.name));
 const pager = (d, to) => d.from || d.more ? `<div class="row">${d.from ? `<a class="btn" href="${to(Math.max(0, d.from - 50))}">Newer</a>` : ''}${d.more ? `<a class="btn" href="${to(d.from + 50)}">Older</a>` : ''}</div>` : '';
@@ -92,6 +99,7 @@ async function doAct(b) {
     const f = await ask(`Suspend ${name}?`, 'They are signed out at once, lose any game in progress and disappear from the leaderboard.', '<label for="days">For how long</label><select class="field" id="days"><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option><option value="0" selected>For good</option></select><label for="note">Reason, shown to them</label><input class="field" id="note" maxlength="200" value="Cheating">', 'Suspend', true);
     if (!f) return; body.days = +f.querySelector('#days').value; body.note = f.querySelector('#note').value;
   } else if (SURE[a]) { const [t, x, l] = SURE[a](name); if (!await ask(t, x, '', l, a === 'reset')) return; if (a === 'mute') body.days = 7; }
+  if (a === 'level') body.level = +$('lv').value;
   b.disabled = true;
   try {
     const r = await api('POST', 'admin', body);
@@ -135,6 +143,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act],[data-player],[data-game],[data-step],[data-ply],[data-shut],[data-again]'); if (!b) return; const d = b.dataset;
   if (d.act) doAct(b); else if (d.player) location.hash = '#player/' + encodeURIComponent(d.player); else if (d.game) watch(G.get(d.game)); else if (d.step) step(V.at + +d.step); else if (d.ply) step(+d.ply); else if ('shut' in d) dlg.close(); else show();
 });
+document.addEventListener('input', e => { if (e.target.id !== 'lv') return; const l = +e.target.value; $('lvo').textContent = 'level ' + l; $('lvt').textContent = opens(l); $('lvb').disabled = l === +e.target.dataset.now; });
 document.addEventListener('submit', e => { if (e.target.id !== 'find') return; e.preventDefault(); const h = `#players/${$('show').value}/0/${encodeURIComponent($('q').value.trim())}`; if (location.hash === h) show(); else location.hash = h; });
 document.addEventListener('keydown', e => { if (!dlg.open || !$('bd')) return; if (e.key === 'ArrowRight') step(V.at + 1); if (e.key === 'ArrowLeft') step(V.at - 1); });
 addEventListener('hashchange', () => show());

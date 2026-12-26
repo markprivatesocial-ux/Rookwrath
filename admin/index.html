@@ -30,13 +30,14 @@ dialog{background:var(--k2);color:var(--ink);border:0;border-radius:10px;padding
 .view{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:20px}@media(max-width:640px){.view{grid-template-columns:minmax(0,1fr)}}
 #bd{display:grid;grid-template-columns:repeat(8,1fr);border-radius:4px;overflow:hidden}#bd div{aspect-ratio:1;background:#4a94dc}#bd .l{background:#fff0cc}#bd .on{background:#ffd861}#bd svg{width:100%;height:100%;display:block}.w{--pf:#fffef8;--ps:#22264d;--pd:#3a80c8}.b{--pf:#2a2f60;--ps:#14173a;--pd:#ffc72e}
 #mv{max-height:350px;overflow:auto}#mv tr{cursor:pointer}#mv tr.on{background:var(--k4)}#mv td,#mv th{padding:3px 10px 3px 6px}
+#lv{display:block;width:min(100%,600px);height:40px;margin:0;accent-color:var(--ink);cursor:pointer}
 #gate{max-width:380px;margin:12vh auto;padding:0 18px}#gate .field{width:100%}#gate .btn{width:100%;justify-content:center;margin-top:16px;min-height:46px}
 </style>
 </head>
 <body>
 <div id="gate" hidden></div>
 <div id="app" hidden>
-  <aside><b>Rookwrath admin</b><a href="#overview">Overview</a><a href="#cases">Cases <i id="open" hidden></i></a><a href="#players">Players</a><a href="#games">Games</a><a href="#logs">Logs</a><p id="who"></p></aside>
+  <aside><b>Rookwrath admin</b><a href="#overview">Overview</a><a href="#cases">Cases <i id="open" hidden></i></a><a href="#players">Players</a><a href="#games">Games</a><a href="#logs">Logs</a><a href="#mylevel">My level</a><p id="who"></p></aside>
   <main id="main" tabindex="-1"></main>
 </div>
 <dialog id="dlg"></dialog>
