@@ -2,18 +2,21 @@
    measures how closely each player followed the engine and how evenly they timed their moves.
    One odd game proves nothing, so this never bans anyone. It flags accounts with a pattern for an admin to judge. */
 const path = require('path'), { Worker, isMainThread, parentPort } = require('worker_threads');
-const SKIP = 12, LIMIT = 400, MIN_MOVES = 12, SUSPECT = 3;
+const SKIP = 12, LIMIT = 400, MIN_MOVES = 12, SUSPECT = 3, DEPTH = 5;
+// The engine's view of one position. On a slow or busy server the search can be shallow, and a shallow engine agrees with
+// ordinary players far too often. So every position is searched to the same least depth, or left out.
+function look(Engine, g, ms) {
+  const n = g.moves().length; if (!n) return { s: g.check() ? -Engine.MATE : 0, n: 0 };
+  const r = Engine.think(g, { ms, min: DEPTH, full: true });
+  return r.depth >= DEPTH || Math.abs(r.score) > Engine.MATE - 100 ? { s: r.score, best: r.uci, n } : undefined;
+}
 
 if (!isMainThread && parentPort) {
   const { Game } = require('./public/core.js'), Engine = require('./public/engine.js');
   parentPort.on('message', ({ id, moves, ms }) => {
     const g = new Game(), out = [];
     for (let i = 0; i <= moves.length; i++) {
-      if (i >= SKIP) {
-        const n = g.moves().length;
-        const r = n ? Engine.think(g, { ms, full: true }) : null;
-        out[i] = r ? { s: r.score, best: r.uci, n } : { s: g.check() ? -Engine.MATE : 0, n: 0 };
-      }
+      if (i >= SKIP) out[i] = look(Engine, g, ms);
       if (i < moves.length) g.move(moves[i]);
     }
     parentPort.postMessage({ id, out });
@@ -72,14 +75,16 @@ function start(A, ms) {
   const resume = () => { for (const g of A.all('SELECT id FROM games WHERE checked=0 ORDER BY id DESC LIMIT 200')) queue.push(g.id); next(); };
   return { add, resume, stop: () => worker && worker.terminate() };
 }
-// Flags an account when a pattern shows: several engine-like games, or one plus cheating reports from two people.
+// Flags an account when a pattern shows: three or more engine-like games that are at least half of the latest ten, or one plus
+// cheating reports from two people. Strong honest players have the odd game that looks like an engine, so a few alone mean nothing.
+const habit = (odd, n) => odd >= 3 && odd >= n / 2;
 function consider(A, uid) {
   const last = A.get("SELECT MAX(at) t FROM flags WHERE uid=? AND open=0", uid).t || 0; // only look at what is new since the last decision
   if (A.get('SELECT 1 x FROM flags WHERE uid=? AND open=1', uid)) return;
   const L = A.all('SELECT * FROM checks WHERE uid=? AND at>? ORDER BY at DESC LIMIT 10', uid, last), odd = L.filter(c => c.points >= SUSPECT);
   const by = A.get("SELECT COUNT(DISTINCT by) n FROM reports WHERE about=? AND reason='cheating' AND at>?", uid, last).n;
-  if (odd.length < 3 && !(odd.length && by >= 2)) return;
+  if (!habit(odd.length, L.length) && !(odd.length && by >= 2)) return;
   const avg = k => odd.reduce((s, c) => s + c[k], 0) / odd.length;
   A.run('INSERT INTO flags(uid,why,at) VALUES(?,?,?)', uid, `${odd.length} of the last ${L.length} games looked engine-like: ${Math.round(avg('best') * 100)}% of moves were the engine's first choice, giving away ${(avg('loss') / 100).toFixed(2)} pawns a move.${by ? ` ${by} ${by === 1 ? 'player has' : 'players have'} reported cheating.` : ''}`, Date.now());
 }
-module.exports = { start, judge, consider, SKIP, MIN_MOVES, SUSPECT };
+module.exports = { habit, look, start, judge, consider, SKIP, MIN_MOVES, SUSPECT };

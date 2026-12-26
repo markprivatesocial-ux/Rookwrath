@@ -3,8 +3,8 @@
    and the whole lot is loaded back when the server starts. */
 const crypto = require('crypto');
 // What identifies a row in each table.
-const KEYS = { users: 'id', sessions: 'hash', blocks: "uid||':'||other", games: 'id', reports: 'id', checks: "game||':'||uid", flags: 'id', audit: 'id' };
-const NUMBERED = ['users', 'games', 'reports', 'flags', 'audit'];
+const KEYS = { users: 'id', sessions: 'hash', blocks: "uid||':'||other", games: 'id', reports: 'id', checks: "game||':'||uid", flags: 'id', audit: 'id', logs: 'id' };
+const NUMBERED = ['users', 'games', 'reports', 'flags', 'audit', 'logs'];
 const on = (k, row) => k.replace(/\b(id|hash|uid|other|game)\b/g, row + '.$1');
 
 const SAVE = `INSERT INTO rw_rows(tbl,key,data,src) SELECT x.tbl,x.key,x.data,$2 FROM jsonb_to_recordset($1::jsonb) AS x(tbl text,key text,data text)
@@ -62,7 +62,7 @@ function create(db, query, { retry = 2000, follow = 300000, every = 10000 } = {}
   const touch = () => { if (!busy && !timer) { timer = setTimeout(() => { timer = null; flush(); }, 20); timer.unref(); } };
   // Waits for changes to be safely stored, but never holds a player up for more than a few seconds.
   const saved = ms => Promise.race([flush(), new Promise(r => setTimeout(r, ms || 8000).unref())]);
-  return { load, pull, flush, touch, saved, pending: () => !!dirty.get() };
+  return { load, pull, flush, touch, saved, pending: () => !!dirty.get(), fails: () => fails };
 }
 
 function connect(url) {

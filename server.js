@@ -2,15 +2,19 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const { Game } = require('./public/core.js');
-const A = require('./accounts.js'), names = require('./names.js'), fair = require('./fairplay.js').start(A, +process.env.CHECK_MS || 120);
+const A = require('./accounts.js'), names = require('./names.js'), Ranks = require('./public/ranks.js'), fair = require('./fairplay.js').start(A, +process.env.CHECK_MS || 120);
 
-const PUB = path.join(__dirname, 'public');
+const PUB = path.join(__dirname, 'public'), PANEL = path.join(__dirname, 'admin');
+// Errors go to the host's log as usual, and to the admin panel.
+const toHost = console.error; console.error = (...a) => { toHost(...a); try { A.note('error', A.fmtErr(a)); } catch { /* never let logging break the site */ } };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 const CSP = "default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'";
 const LEAVE_MS = +process.env.LEAVE_MS || 60000;      // how long a disconnected player has to come back
 const FIRST_MS = +process.env.FIRST_MS || 60000;      // how long each side has to make its first move
 const KEEP_MS = 10 * 60000;                           // how long a finished game stays open for a rematch
 const INVITE_MS = 60 * 60000;
+const STEP_MS = +process.env.STEP_MS || 10000;        // how often a competitive search widens
+const COMP_TIME = { min: 10, inc: 0 };
 const MAX_GAMES = 5000, MAX_SOCKETS = 10000;
 
 const games = new Map(), queue = new Map(), socks = new Set();
@@ -18,7 +22,7 @@ const id = n => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for (
 const cleanName = s => { const n = names.guest(s); return n === 'Guest' ? n : n + ' (guest)'; };
 const cleanTime = t => {
   const m = Math.round(+(t && t.min)), i = Math.round(+(t && t.inc));
-  return { min: m >= 1 && m <= 60 ? m : 5, inc: i >= 0 && i <= 60 ? i : 0 };
+  return { min: m >= 1 && m <= 120 ? m : 5, inc: i >= 0 && i <= 60 ? i : 0 };
 };
 
 const server = http.createServer((req, res) => {
@@ -33,11 +37,12 @@ const server = http.createServer((req, res) => {
     return res.end(JSON.stringify(status()));
   }
   if (p === '/') p = '/index.html';
-  const file = path.join(PUB, p);
-  if (!file.startsWith(PUB + path.sep) || p.includes('\0')) { res.writeHead(404, head); return res.end(); }
+  if (p === '/admin' || p === '/admin/') { p = '/admin/index.html'; }
+  const panel = p.startsWith('/admin/'), dir = panel ? PANEL : PUB, file = path.join(dir, panel ? p.slice(6) : p); if (panel) head['X-Frame-Options'] = 'DENY';
+  if (!file.startsWith(dir + path.sep) || p.includes('\0')) { res.writeHead(404, head); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { ...head, 'Content-Type': 'text/plain' }); return res.end('Page not found'); }
-    res.writeHead(200, { ...head, 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.writeHead(200, { ...head, 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': p.startsWith('/voices/') ? 'public, max-age=2592000' : 'no-cache' });
     res.end(req.method === 'HEAD' ? undefined : data);
   });
 });
@@ -61,7 +66,7 @@ function drop(g) { if (g.to && !g.live) tell(g.to, { t: 'uncalled', id: g.id });
 
 function seat(g, c, ws) {
   if (ws.game && ws.game !== g) detach(ws);
-  g.p[c] = { ws, name: ws.name, token: id(24), uid: ws.user ? ws.user.id : null, rating: ws.user ? ws.user.rating : null };
+  g.p[c] = { ws, name: ws.name, token: id(24), uid: ws.user ? ws.user.id : null, rating: ws.user ? (g.comp ? A.byId(ws.user.id).crate : ws.user.rating) : null };
   ws.game = g; ws.color = c;
 }
 function clocks(g) {
@@ -71,7 +76,7 @@ function clocks(g) {
 }
 const view = (g, c) => ({
   t: 'game', id: g.id, you: c, token: g.p[c].token, time: g.time, moves: g.chess.log.map(d => d.uci), clocks: clocks(g), running: g.chess.log.length >= 2 && !g.result,
-  names: { w: g.p.w ? g.p.w.name : '', b: g.p.b ? g.p.b.name : '' }, rated: !!g.rated, saved: g.saved, ratings: { w: g.p.w && g.p.w.rating, b: g.p.b && g.p.b.rating }, result: g.result, draw: g.draw, here: { w: !!(g.p.w && g.p.w.ws), b: !!(g.p.b && g.p.b.ws) }, firstMs: FIRST_MS,
+  names: { w: g.p.w ? g.p.w.name : '', b: g.p.b ? g.p.b.name : '' }, rated: !!g.rated, comp: !!g.comp, saved: g.saved, ratings: { w: g.p.w && g.p.w.rating, b: g.p.b && g.p.b.rating }, result: g.result, draw: g.draw, here: { w: !!(g.p.w && g.p.w.ws), b: !!(g.p.b && g.p.b.ws) }, firstMs: FIRST_MS,
 });
 function start(g) {
   clearTimeout(g.timers.invite);
@@ -97,14 +102,14 @@ function finish(g, winner, why, off) {
   g.result = { winner, why, off: !!off }; g.draw = null;
   for (const t of Object.values(g.timers)) clearTimeout(t);
   g.timers = { keep: setTimeout(() => drop(g), KEEP_MS).unref() };
-  let change = null;
+  let change = null, xp = null;
   if (!off && (g.p.w.uid || g.p.b.uid)) try {
-    const s = A.saveGame({ w: g.p.w.uid, b: g.p.b.uid, names: { w: g.p.w.name, b: g.p.b.name }, moves: g.chess.log.map(d => d.uci), times: g.times, away: g.away, winner, why, rated: g.rated, tc: g.time.min + '+' + g.time.inc });
-    g.saved = s.id; change = s.change;
-    if (change) for (const c of 'wb') { g.p[c].rating = change[c].now; for (const ws of socks) if (ws.user && ws.user.id === g.p[c].uid) ws.user.rating = change[c].now; }
+    const s = A.saveGame({ w: g.p.w.uid, b: g.p.b.uid, names: { w: g.p.w.name, b: g.p.b.name }, moves: g.chess.log.map(d => d.uci), times: g.times, away: g.away, winner, why, rated: g.rated, comp: g.comp, tc: g.time.min + '+' + g.time.inc });
+    g.saved = s.id; change = s.change; xp = s.xp;
+    if (change) for (const c of 'wb') { g.p[c].rating = change[c].now; if (!g.comp) for (const ws of socks) if (ws.user && ws.user.id === g.p[c].uid) ws.user.rating = change[c].now; }
     fair.add(s.id);
   } catch (e) { console.error(e); }
-  both(g, { t: 'over', id: g.id, result: g.result, clocks: c, saved: g.saved, change });
+  both(g, { t: 'over', id: g.id, result: g.result, clocks: c, saved: g.saved, change, xp });
 }
 function detach(ws) {
   for (const [k, L] of queue) { const i = L.indexOf(ws); if (i >= 0) L.splice(i, 1); if (!L.length) queue.delete(k); }
@@ -122,12 +127,34 @@ function detach(ws) {
   }, LEAVE_MS);
 }
 
+// Competitive: always pairs the two closest players first. The allowed gap in points grows the longer someone has waited.
+function matchComp() {
+  for (const now = Date.now(); ;) {
+    const L = (queue.get('comp') || []).filter(w => w.readyState === 1).sort((x, y) => x.comp.pts - y.comp.pts); let best = null, near = Infinity;
+    for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length; k++) {
+      const a = L[i], b = L[k], diff = b.comp.pts - a.comp.pts; if (diff >= near) break; // sorted, so the rest are further away
+      if (a.user.id !== b.user.id && diff <= Ranks.gap(now - Math.min(a.comp.at, b.comp.at), STEP_MS) && !A.blocked(a.user.id, b.user.id)) { best = [a, b]; near = diff; break; }
+    }
+    if (!best) return;
+    const [a, b] = best, g = newGame(COMP_TIME); if (!g) return;
+    for (const w of L) if (w !== a && w !== b && (w.user.id === a.user.id || w.user.id === b.user.id)) { detach(w); send(w, { t: 'idle' }); } // the same player searching in another tab
+    detach(a); detach(b); g.rated = g.comp = true;
+    const flip = crypto.randomInt(2) === 1; seat(g, 'w', flip ? a : b); seat(g, 'b', flip ? b : a); start(g);
+  }
+}
+setInterval(matchComp, Math.min(2000, STEP_MS)).unref();
+
 const on = {
   name(ws, m) { if (!ws.user) ws.name = cleanName(m.name); },
   status(ws) { send(ws, { t: 'status', ...status() }); },
   find(ws, m) {
     if (!ws.user) return fail(ws, 'Sign in to be matched with other players. Friend links work without an account.');
     if (ws.game && ws.game.live && !ws.game.result) return send(ws, { t: 'error', msg: 'Finish your current game first.' });
+    if (m.comp) {
+      const u = A.byId(ws.user.id); if (Ranks.level(u.xp) < Ranks.UNLOCK) return fail(ws, `Competitive unlocks at level ${Ranks.UNLOCK}. You're level ${Ranks.level(u.xp)}.`);
+      detach(ws); ws.comp = { at: Date.now(), pts: u.crate };
+      const L = queue.get('comp') || []; L.push(ws); queue.set('comp', L); send(ws, { t: 'waiting', time: COMP_TIME, comp: true }); return matchComp();
+    }
     detach(ws);
     const time = cleanTime(m.time), k = time.min + '+' + time.inc, L = queue.get(k) || [], w = L.find(x => x !== ws && x.readyState === 1 && x.user.id !== ws.user.id && !A.blocked(x.user.id, ws.user.id));
     if (w) {
@@ -222,6 +249,7 @@ const on = {
   },
   rematch(ws) {
     const g = ws.game; if (!g || !g.result) return;
+    if (g.comp) return fail(ws, 'Competitive games have no rematch. Look for your next opponent.');
     const o = ws.color === 'w' ? 'b' : 'w';
     if (!g.p[o].ws) return send(ws, { t: 'error', msg: 'Your opponent has left.' });
     if (g.rematch !== o) { g.rematch = ws.color; return both(g, { t: 'rematch', id: g.id, by: ws.color }); }
@@ -240,6 +268,8 @@ A.hooks.kick = (uid, msg) => {
   for (const g of [...games.values()]) if (!g.live && (g.to === uid || g.from === uid)) { both(g, { t: 'expired' }); drop(g); }
   for (const ws of [...socks]) if (ws.user && ws.user.id === uid) { send(ws, { t: 'kicked', msg }); ws.close(1000); }
 };
+A.hooks.health = () => { const L = [...games.values()].filter(g => g.live && !g.result); return { up: process.uptime() * 1000, online: socks.size, searching: [...queue.values()].reduce((s, q) => s + q.length, 0), memory: process.memoryUsage().rss, games: L.slice(0, 100).map(g => ({ id: g.id, w: g.p.w.name, b: g.p.b.name, moves: g.chess.log.length, rated: !!g.rated, comp: !!g.comp, tc: g.time.min + '+' + g.time.inc })) }; };
+A.hooks.endGame = k => { const g = games.get(k); if (!g || !g.live || g.result) return null; finish(g, null, 'stopped by a moderator', true); return g.p.w.name + ' v ' + g.p.b.name; };
 A.hooks.renamed = (uid, name) => { for (const ws of socks) if (ws.user && ws.user.id === uid) { ws.user.name = ws.name = name; } };
 
 const wss = new WebSocketServer({ server, path: '/live', maxPayload: 2048, verifyClient: i => A.sameSite(i.req) });
@@ -264,9 +294,11 @@ const beat = setInterval(() => { for (const ws of socks) { if (!ws.alive) { ws.t
 beat.unref();
 
 if (require.main === module) A.ready().then(() => { fair.resume(); server.listen(process.env.PORT || 3000, () => {
-  console.log('Rookwrath is running on port ' + server.address().port);
-  if (!A.hasAdmin()) console.log(process.env.ADMIN_CODE ? 'No admin yet. Sign up, then enter your ADMIN_CODE on the account page.' : 'No admin yet. Sign up, then enter this code on the account page: ' + A.adminCode);
+  console.log('Rookwrath is running on port ' + server.address().port); A.note('server', 'The server started');
+  if (!A.hasAdmin()) console.log(process.env.ADMIN_CODE ? 'No admin yet. Sign up, then enter your ADMIN_CODE at /admin.' : 'No admin yet. Sign up, then enter this code at /admin: ' + A.adminCode);
 }); }).catch(e => { console.error('Could not load the accounts, so the site did not start: ' + e.message); process.exit(1); });
+// A bug that nothing caught: write it down, save, then stop so the host starts a fresh copy.
+if (require.main === module) process.on('uncaughtException', async e => { console.error('Crashed:', e); try { if (A.store) await A.store.saved(3000); } finally { process.exit(1); } });
 // Hosts send this before stopping the server. Save first.
-if (require.main === module) for (const s of ['SIGTERM', 'SIGINT']) process.once(s, async () => { try { if (A.store) await A.store.saved(); } finally { process.exit(0); } });
+if (require.main === module) for (const s of ['SIGTERM', 'SIGINT']) process.once(s, async () => { try { A.note('server', 'The server was asked to stop'); if (A.store) await A.store.saved(); } finally { process.exit(0); } });
 module.exports = { server, wss, games, queue, fair };

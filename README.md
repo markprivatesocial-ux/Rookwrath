@@ -26,7 +26,7 @@ You need a GitHub account, a Render account and a domain name.
 
 Render's free plan puts the site to sleep after 15 minutes without visitors, and waking takes about a minute. Accounts are safe, but a game in progress ends if the server restarts. For an always-on site, change `plan: free` to `plan: starter` in `render.yaml`; that costs money.
 
-4. **Make yourself the admin.** Sign up on your new site straight away. In Render open the service, then Environment, copy `ADMIN_CODE`, and enter it on your account page. That works once, for one person.
+4. **Make yourself the admin.** Sign up on your new site straight away. In Render open the service, then Environment, copy `ADMIN_CODE`, then open your site's address with `/admin` on the end and enter it there. That works once, for one person.
 Any host that runs Node.js 22.13 or newer also works: `npm ci`, then `npm start`. A `Dockerfile` is included.
 
 ## Try it on your own computer
@@ -46,6 +46,18 @@ Once the server is running, put its address in `server.json`, for example `{ "se
 
 Raise `version` in `desktop/package.json`, then open **Actions**, **Release**, **Run workflow**. It builds the game, checks that it plays, and puts it on the Releases page.
 
+## Levels and ranks
+
+Every win earns XP. Level 5 unlocks competitive, which has its own points and eight ranks from Pawn to Rookwrath. The names, points and XP are all in `public/ranks.js`.
+
+## Journey
+
+The first 300 levels are in `public/journey.js`. After that, each player's device makes new ones, so it never ends. With an account, progress is saved on the server and shows on the leaderboard.
+
+## Coaches
+
+Four cartoon coaches teach the tutorial and answer questions. Their looks, voices, lines and answers are in `public/coach.js`. Their voices are recordings in `public/voices`, made with the Qwen3-TTS voice model (Apache 2.0) from written descriptions, so they aren't copies of real people. If you change what a coach says, that line is shown but not spoken until it's recorded again (see `tools/record.py`). Nothing a player types to them is sent anywhere.
+
 ## Change things
 
 | What | Where |
@@ -62,9 +74,9 @@ Run `npm test` after changing anything.
 
 ## Accounts, moderation and fair play
 
-- **Accounts** need a username and password, no email. Each new player gets a recovery code. If they lose it, an admin can issue a new one from the Moderation page.
-- **Moderation** (Account, then Moderation): review reports and fair-play flags, watch the games, suspend or ban, stop someone sending challenges, or reset an offensive username. Every action is logged. The filtered words are in `names.js`.
-- **Fair play:** the server checks every move and runs the clocks. After each game between people it compares the moves with the chess engine and looks at timing. Accounts with a pattern are flagged for you. Nobody is banned automatically, because strong honest play can look like a computer. No site can catch every cheat. The rules are in `fairplay.js`.
+- **Accounts** need a username and password, no email. Each new player gets a recovery code. If they lose it, an admin can issue a new one from the admin panel.
+- **The admin panel** is a separate page: your site's address with `/admin` on the end. It shows whether the server is healthy, cheating flags and reports, every player and game, and the logs (errors, sign-ups, wrong passwords, admin actions). From there you can suspend or ban, stop challenges, replace a username, sign someone out, reset their levels, or stop a game. Every action is logged. The filtered words are in `names.js`; the panel's files are in `admin/`.
+- **Fair play:** the server checks every move and runs the clocks. After each game between people it compares the moves with the chess engine and looks at timing. An account is flagged for you when at least three, and at least half, of its latest ten games look like an engine's. Nobody is banned automatically, because strong honest play can look like a computer. No site can catch every cheat. The rules are in `fairplay.js`.
 - **Accounts are stored** in the database at `DATABASE_URL`. Without one, they go in `data/rookwrath.db` on the same computer.
 
 ## What it doesn't have yet
