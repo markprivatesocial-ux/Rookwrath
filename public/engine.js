@@ -178,18 +178,19 @@
   // Best move for the side to move. Score is from that side's view; mates are near +/-30000.
   function think(g, o) {
     const ms = g.moves(); if (!ms.length) return null;
-    stopAt = Date.now() + (o.ms || 1e9); stopped = false; nodes = 0;
+    const end = Date.now() + (o.ms || 1e9); stopAt = o.min ? end + o.ms * 30 : end; stopped = false; nodes = 0;
     for (const k of kill) k[0] = k[1] = 0;
     for (let i = 0; i < hist.length; i++) hist[i] >>= 3;
     let r = { m: ms[0], score: 0, depth: 0 };
     for (let d = 1; d <= (o.depth || 40); d++) {
+      if (o.min && d > o.min) { stopAt = end; if (Date.now() >= end) break; } // up to this depth, time is only a safety limit
       const s = search(g, d, -MATE, MATE, 0, false);
       if (stopped) break;
       const ix = g.k0 & N - 1, m = K1[ix] === g.k0 && K2[ix] === g.k1 ? TM[ix] : 0;
       if (ms.includes(m)) r = { m, score: s, depth: d };
       if (Math.abs(s) > MATE - 100 && MATE - Math.abs(s) <= d) break;
       if (ms.length === 1 && !o.full) break;
-      if (o.ms && Date.now() > stopAt - o.ms * 0.45) break;
+      if (o.ms && !(d < o.min) && Date.now() > end - o.ms * 0.45) break;
     }
     r.uci = uci(r.m); r.nodes = nodes;
     return r;

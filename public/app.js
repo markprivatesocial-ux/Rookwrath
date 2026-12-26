@@ -45,6 +45,41 @@ const face = i => {
 };
 const plain = c => `<svg viewBox="0 0 45 45" class="${c}" style="background:${c === 'w' ? '#4d8a76' : '#e4ecd8'};border-radius:6px" aria-hidden="true"><use href="#p1"/></svg>`;
 
+/* ---------- Levels and ranks ---------- */
+// Without an account, XP is kept on this device. Wins wait in a list and are added to the account once someone signs in.
+const xpNow = () => me ? me.xp : store.get('xp', 0);
+const badge = i => {
+  const R = Ranks.RANKS[i], dark = i === 7, art = i < 6 ? `<svg x="22" y="18" width="56" height="56" viewBox="0 0 45 45" class="w"><use href="#p${i + 1}"/></svg>` : i === 6 ? '<path fill="#f5d547" d="M58 14L30 58h17l-8 36 32-48H53l12-32z"/>'
+    : '<path fill="#10211f" d="M24 20h14v10h7V20h10v10h7V20h14v24l-8 8h-2l4 32h6v10H24V84h6l4-32h-2l-8-8z"/><path fill="#f5d547" d="M56 36L41 62h9l-5 20 17-28h-9l9-18z"/>';
+  return `<svg viewBox="0 0 100 112" aria-hidden="true"><path d="M2 2h96v58c0 26-20 42-48 50C22 102 2 86 2 60z" fill="${R.bg}" stroke="${dark ? '#fffbe0' : i === 6 ? '#f5d547' : '#eef6ee'}" stroke-width="4"/>${art}</svg>`;
+};
+const levelBar = () => { const x = xpNow(), l = Ranks.level(x), a = Ranks.total(l), b = Ranks.total(l + 1); return `<p class="lvl">Level ${l}<small>${x - a} of ${b - a} XP</small><i style="--p:${(x - a) / (b - a)}"></i></p>`; };
+const rankCard = () => { const c = me.comp, i = Ranks.rank(c.points), n = Ranks.RANKS[i + 1]; return `<div class="rank">${badge(i)}<div><b>${Ranks.RANKS[i].n}</b><span>${c.points} points${n ? `, ${n.at - c.points} to ${n.n}` : '. The top rank'}</span></div></div>`; };
+const rankList = () => { const at = me && Ranks.level(me.xp) >= Ranks.UNLOCK ? Ranks.rank(me.comp.points) : -1; return `<details><summary>All 8 ranks</summary><ul class="ranks">${Ranks.RANKS.map((r, i) => `<li ${i === at ? 'aria-current="true"' : ''}>${badge(i)}${r.n}<small>${i ? r.at + '+' : 'Start'}</small></li>`).join('')}</ul></details>`; };
+const xpLine = x => { const l = Ranks.level(x.now); return `<div class="stat good">+${x.gain} XP. ${l > x.was ? `You reached level ${l}!${x.was < Ranks.UNLOCK && l >= Ranks.UNLOCK ? ' Competitive is unlocked.' : ''}` : `Level ${l}, ${Ranks.total(l + 1) - x.now} XP to the next.`}</div>`; };
+const guestXp = gain => { const x = store.get('xp', 0); store.set('xp', x + gain); return { gain, was: Ranks.level(x), now: x + gain }; };
+function botWin(s) {
+  store.set('wins', [...store.get('wins', []), { level: s.level, you: s.you, moves: s.game.log.map(d => d.uci).join(' ') }].slice(-30));
+  if (me) sendWins(s); else s.xp = guestXp(Ranks.WIN.bot[s.level]);
+}
+let sending = false;
+async function sendWins(s) {
+  if (sending || !me) return; sending = true;
+  try {
+    for (let L; me && (L = store.get('wins', [])).length;) {
+      const w = L[0], drop = () => store.set('wins', store.get('wins', []).slice(1));
+      const r = await fetch('api/win', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(w) });
+      if (r.status === 400 || r.status === 413) { drop(); continue; }
+      if (!r.ok) break;
+      const j = await r.json(); if (me) me = j.me;
+      if (j.full) { if (s) s.note = 'You\'ve earned all of today\'s XP from bots. This win will count tomorrow, or play people for more now.'; break; }
+      drop(); if (s && L.length === 1) s.xp = j.xp;
+    }
+  } catch { /* offline: they stay in the list */ }
+  sending = false; if (S && S === s && inGame()) panel(); else if (route === 'account') drawAccount(); else if (route === 'online' || route === 'play') refreshPanel();
+}
+const refreshPanel = () => { const a = document.activeElement; if (!inGame() && !(a && (a.id === 'nick' || a.id === 'friend'))) panel(); };
+
 /* ---------- Openings, named as you play ---------- */
 const OPEN = [
   ['Italian Game', 'e4 e5 Nf3 Nc6 Bc4', 'Both bishops and knights come out fast. White aims at f7, the weakest square near Black\'s king.', 'Bc5 c3 Nf6 d3'],
@@ -66,8 +101,8 @@ const opening = g => { const s = g.log.slice(0, 12).map(d => d.san.replace(/[+#]
 
 /* ---------- Lessons ---------- */
 const LESSONS = [
-  { p: 4, t: 'The rook', x: 'Rooks slide any distance along ranks and files. Take all the black pawns.', f: '7k/8/8/p2p4/8/8/3p3p/R5K1', goal: 'take', n: 4 },
-  { p: 3, t: 'The bishop', x: 'Bishops slide diagonally, so each one stays on its own colour for the whole game. Take all the pawns.', f: '7k/8/1p6/8/3p4/6p1/7K/B7', goal: 'take', n: 3 },
+  { p: 4, t: 'The rook', x: 'Rooks slide any distance along ranks and files. Take all the black pawns.', f: '7k/8/8/p2p4/8/8/3p3p/R4K2', goal: 'take', n: 4 },
+  { p: 3, t: 'The bishop', x: 'Bishops slide diagonally, so each one stays on its own colour for the whole game. Take all the pawns.', f: '6k1/2p5/8/p3p3/8/8/8/B5K1', goal: 'take', n: 3 },
   { p: 5, t: 'The queen', x: 'The queen moves like a rook and a bishop combined. Take all the pawns.', f: '7k/3p4/8/8/p4p2/8/8/3Q2K1', goal: 'take', n: 3 },
   { p: 2, t: 'The knight', x: 'Knights jump in an L: two squares one way, one square to the side. Nothing can block them. Take all the pawns.', f: '7k/8/4p3/2p5/8/1p6/8/N5K1', goal: 'take', n: 3 },
   { p: 1, t: 'The pawn', x: 'Pawns step forward one square, or two from their starting row, but they capture diagonally. Take all the pawns.', f: '7k/8/8/3p4/4p3/3p4/4P3/6K1', goal: 'take', n: 3 },
@@ -210,7 +245,10 @@ async function ask(q) {
 /* ---------- State ---------- */
 let route = 'home', S = null; // S is the current game: against a legend, on one device, or live
 const idle = () => ({ g: new Game(), legal: [], flip: false });
-const fmt = ms => { const s = Math.max(0, ms) / 1000; if (s < 10) return '0:0' + s.toFixed(1); const m = Math.floor(s / 60); return m + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+const fmt = ms => { const s = Math.max(0, ms) / 1000; if (s < 10) return '0:0' + s.toFixed(1); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+const TIMES = [['3+0', '3m'], ['5+0', '5m'], ['10+0', '10m'], ['30+0', '30m'], ['60+0', '1h'], ['120+0', '2h']];
+const timeName = t => (t.min >= 60 && t.min % 60 === 0 ? t.min / 60 + (t.min === 60 ? ' hour' : ' hours') : t.min + ' minutes') + (t.inc ? ' + ' + t.inc + ' seconds' : '');
+if (!TIMES.some(t => t[0] === pref.live)) pref.live = '10+0'; if (pref.time !== '0+0' && !TIMES.some(t => t[0] === pref.time)) pref.time = '10+0'; // choices from an older version
 const parseTime = t => { const [a, b] = t.split('+').map(Number); return { min: a, inc: b }; };
 const other = c => c === 'w' ? 'b' : 'w', full = c => c === 'w' ? 'White' : 'Black';
 const say = t => { $('said').textContent = t; };
@@ -264,7 +302,7 @@ function bars() {
   if (!inGame()) { $('top').innerHTML = $('bot').innerHTML = ''; return; }
   const g = position().g, row = c => {
     const bot = S.mode === 'bot' && c !== S.you, away = S.mode === 'live' && !S.result && S.here && !S.here[c];
-    return `<span class="face">${bot ? face(S.level) : plain(c)}</span><div><b>${esc(S.names[c])}${S.ratings && S.ratings[c] != null ? ` <small>${S.ratings[c]}</small>` : ''}${away ? ' (reconnecting)' : ''}</b>${taken(g, c)}</div>` + (S.clocks ? `<span class="clock" id="ck${c}" role="timer"></span>` : '');
+    return `<span class="face">${bot ? face(S.level) : plain(c)}</span><div><b>${esc(S.names[c])}${S.ratings && S.ratings[c] != null ? ` <small>${S.comp ? Ranks.RANKS[Ranks.rank(S.ratings[c])].n + ' ' : ''}${S.ratings[c]}</small>` : ''}${away ? ' (reconnecting)' : ''}</b>${taken(g, c)}</div>` + (S.clocks ? `<span class="clock" id="ck${c}" role="timer"></span>` : '');
   };
   const low = S.flip ? 'b' : 'w'; $('bot').innerHTML = row(low); $('top').innerHTML = row(other(low));
   if (S.clocks) paintClocks();
@@ -312,7 +350,7 @@ function play(u, dragged) {
 function end(r) {
   if (S.clocks) S.clocks = { w: clockNow('w'), b: clockNow('b') };
   S.result = r; S.running = false; S.hint = null;
-  if (S.mode === 'bot' && r.winner === S.you) { beaten[S.level] = (beaten[S.level] || 0) + 1; store.set('beaten', beaten); }
+  if (S.mode === 'bot' && r.winner === S.you) { beaten[S.level] = (beaten[S.level] || 0) + 1; store.set('beaten', beaten); if (r.why === 'checkmate') botWin(S); }
   gameDone();
   say(headline() + '. ' + r.why);
   save(); if (inGame()) { const L = S.game.log, d = L[L.length - 1]; drawGame(d && r.why === 'checkmate' ? [sq(d.from), sq(d.to)] : null); bars(); panel(); }
@@ -373,7 +411,11 @@ function gamePanel() {
   const g = S.game, r = S.result, n = g.log.length, R = S.review;
   let h = '', title = r ? headline() : S.mode === 'local' ? full(g.turn()) + ' to move' : g.turn() === S.you ? 'Your move' : S.mode === 'bot' ? LEGENDS[S.level].n + ' is thinking' : 'Their move';
   h += `<h1>${esc(title)}</h1><p class="sub">${r ? 'By ' + esc(r.why) + '.' : g.check() ? 'Check!' : esc(opening(g) || 'New game')}</p>`.replace('By cancelled, ', '').replace('By cancelled.', 'It ended before both players had moved.').replace('By time ran', 'Time ran').replace('By opponent left', 'Your opponent left').replace('By not enough', 'Not enough');
-  if (r && S.change) { const x = S.change[S.you]; h += `<div class="stat">Your rating is now ${x.now} (${x.diff > 0 ? '+' : ''}${x.diff}).</div>`; }
+  if (r && S.change) {
+    const x = S.change[S.you], d = `(${x.diff > 0 ? '+' : ''}${x.diff})`, a = Ranks.rank(x.now - x.diff), b = Ranks.rank(x.now);
+    h += S.comp ? `<div class="rank">${badge(b)}<div><b>${Ranks.RANKS[b].n}</b><span>${b > a ? 'Rank up! ' : b < a ? 'Rank down. ' : ''}${x.now} points ${d}</span></div></div>` : `<div class="stat">Your rating is now ${x.now} ${d}.</div>`;
+  }
+  if (r && S.xp) h += xpLine(S.xp);
   if (S.note) h += `<div class="stat">${esc(S.note)}</div>`;
   if (S.mode === 'live' && !r) {
     if (S.draw && S.draw !== S.you) h += `<div class="stat good">Your opponent offers a draw.<div class="two">${btn('draw', 'Accept', '')}${btn('nodraw', 'Decline')}</div></div>`;
@@ -393,7 +435,7 @@ function gamePanel() {
     else if (S.mode === 'local') h += btn('back', 'Take back', 'alt', n ? '' : 'disabled') + btn('flip', 'Flip') + btn('turn', S.turnBoard ? 'Auto-flip: on' : 'Auto-flip: off') + btn('draw', 'Agree draw') + btn('quit', S.sure ? 'Tap to confirm' : 'End game', S.sure ? '' : 'alt');
     else h += btn('draw', 'Offer draw', 'alt', n < 2 || S.draw ? 'disabled' : '') + btn('flip', 'Flip') + btn('resign', S.sure ? 'Tap to confirm' : n < 2 ? 'Cancel game' : 'Resign', S.sure ? '' : 'alt');
   } else {
-    if (S.mode === 'live' && !r.off) h += btn('rematch', S.rematch === S.you ? 'Rematch asked' : 'Rematch', '', S.rematch === S.you ? 'disabled' : '');
+    if (S.comp) h += btn('nextcomp', 'Next opponent', ''); else if (S.mode === 'live' && !r.off) h += btn('rematch', S.rematch === S.you ? 'Rematch asked' : 'Rematch', '', S.rematch === S.you ? 'disabled' : '');
     if (S.mode === 'bot') h += btn('again', 'Play again', '');
     if (n > 1 && !R) h += btn('review', 'Review game', S.mode === 'local' ? '' : 'alt');
     h += btn('new', 'New game') + btn('flip', 'Flip') + (n ? btn('copy', S.copied ? 'Copied' : 'Copy moves') : '') + (rival() ? btn('report', 'Report') + btn('block', S.blocked ? 'Blocked' : 'Block', 'alt', S.blocked ? 'disabled' : '') : '');
@@ -402,28 +444,34 @@ function gamePanel() {
 }
 const setupPanel = () => {
   const L = LEGENDS[pref.level], bot = pref.foe === 'bot';
-  return `<h1>New game</h1><div style="height:12px"></div>${seg('foe', pref.foe, [['bot', 'Against a bot'], ['local', 'On one device']])}` +
+  return `<h1>New game</h1>${levelBar()}<div style="height:14px"></div>${seg('foe', pref.foe, [['bot', 'Against a bot'], ['local', 'On one device']])}` +
     (bot ? `<label class="l">Difficulty</label>${seg('level', pref.level, [[0, 'Weak'], [3, 'Average'], [6, 'Pro']])}<h2>${L.n} ${L.k}</h2><p class="sub" style="margin:0 0 12px;min-height:3em">${L.d}${beaten[pref.level] ? ` You've won ${beaten[pref.level]} ${beaten[pref.level] === 1 ? 'game' : 'games'}.` : ''}</p><label class="l">Or pick any of the seven</label><div class="foes">${LEGENDS.map((l, i) => `<button type="button" data-set="level" data-v="${i}" aria-pressed="${i === pref.level}">${face(i)}${l.n}${beaten[i] ? '<em>won</em>' : ''}</button>`).join('')}</div><label class="l">You play</label>${seg('color', pref.color, [['w', 'White'], ['r', 'Random'], ['b', 'Black']])}`
       : '<p class="sub" style="margin-top:14px">Two people, one screen. Take turns, or let the board turn itself round after each move.</p>') +
-    `<label class="l">Clock</label>${seg('time', pref.time, [['0+0', 'None'], ['3+2', '3 min<small>+2 sec</small>'], ['10+0', '10 min'], ['15+10', '15 min<small>+10 sec</small>']])}${btn('start', 'Start', 'big')}`;
+    `<label class="l">Clock</label>${seg('time', pref.time, [['0+0', 'Off'], ...TIMES], 'tight')}${btn('start', 'Start', 'big')}`;
 };
-const TIMES = [['1+0', 'Bullet'], ['3+2', 'Blitz'], ['5+0', 'Blitz'], ['10+0', 'Rapid'], ['15+10', 'Rapid'], ['30+0', 'Slow']];
 const recent = () => store.get('friends', []);
 function onlinePanel() {
   const off = link.state === 'off', w = link.waiting;
-  let h = '<h1>Play online</h1>';
+  const only = SITE.app ? S0.only : '', head = only ? '' : '<h2>Competitive</h2>'; let h = `<h1>${only === 'comp' ? 'Competitive' : 'Play online'}</h1>`;
   if (off) h += '<div class="stat">Online play isn\'t switched on yet. Everything else works: bots, puzzles, challenges, lessons, and two players on one device.</div>';
   else h += `<p class="sub">${link.state === 'on' ? `${link.online} ${link.online === 1 ? 'person' : 'people'} here now, ${link.playing} ${link.playing === 1 ? 'game' : 'games'} in progress.` : 'Connecting…'}</p>`;
   if (link.note) h += `<div class="stat">${esc(link.note)}</div>`;
-  if (w && w.kind === 'find') return h + `<div class="stat good">Looking for an opponent at ${w.time.min}+${w.time.inc}. If nobody turns up, send a friend a link instead.</div>${btn('stop', 'Stop looking', 'alt big')}`;
+  if (w && w.kind === 'find' && w.comp) return h + `${rankCard()}<div class="stat good">Looking for someone close to your rank. The search widens the longer you wait.</div>${btn('stop', 'Stop looking', 'alt big')}`;
+  if (w && w.kind === 'find') return h + `<div class="stat good">Looking for a ${timeName(w.time)} game. If nobody turns up, send a friend a link instead.</div>${btn('stop', 'Stop looking', 'alt big')}`;
   if (w && w.kind === 'invite' && w.to) return h + `<div class="stat good">Waiting for ${esc(w.to)} to accept. ${w.here ? 'They\'re online now.' : 'They\'re not on the site right now, so give them a nudge. They\'ll see the challenge when they sign in.'}</div>${btn('stop', 'Cancel challenge', 'alt big')}<p class="sub">Keep this page open. The challenge lasts one hour.</p>`;
   if (w && w.kind === 'invite') return h + `<label class="l" for="invite">Send this link to your friend</label><input class="field" id="invite" readonly value="${esc(w.url)}"><div class="tools">${btn('copylink', S0.copied ? 'Copied' : 'Copy link', '')}${btn('stop', 'Cancel')}</div><p class="sub">The game starts as soon as they open it. The link works for one hour.</p>`;
   const dis = link.state === 'on' ? '' : 'disabled';
-  h += `<label class="l">Time for each player</label>${seg('live', pref.live, TIMES.map(([v, t]) => [v, v.replace('+', ' + ') + `<small>${t}</small>`]), 'wrap')}`;
+  h += levelBar();
+  if (off) return h + rankList() + `<div class="tools"><a class="btn alt" href="#play">Play a bot instead</a></div>`;
+  if (only === 'casual') { /* the ranked half has its own menu entry */ }
+  else if (me && Ranks.level(me.xp) >= Ranks.UNLOCK) h += `${head}${rankCard()}<p class="sub">10 minutes each. You're matched with the closest rank, and beating a stronger player earns more points.</p>${btn('findcomp', 'Find a ranked match', 'big', dis)}${rankList()}`;
+  else h += `${head}<p class="sub">Unlocks at level ${Ranks.UNLOCK}${me ? '' : ' with an account'}. Every win earns XP: ${Ranks.WIN.bot[0]} to ${Ranks.WIN.bot[6]} against bots, ${Ranks.WIN.online} against people.</p>${rankList()}`;
+  if (only === 'comp') return h + (me ? '' : '<div class="tools"><a class="btn" href="#account">Create account or sign in</a></div>');
+  if (!only) h += '<h2>Casual</h2>';
+  h += `<label class="l">Time for each player</label>${seg('live', pref.live, TIMES, 'tight')}`;
   if (me) h += `<h2>Challenge a friend</h2><label class="l" for="friend">Their username</label><div class="find"><input class="field" id="friend" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S0.friend || '')}">${btn('challenge', 'Challenge', '', dis)}</div>` +
     (recent().length ? `<div class="chips">${recent().map(n => `<button type="button" data-friend="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '') + `<div style="margin-top:8px">${btn('invite', 'Send a link instead', 'alt big', dis + ' style="margin-top:0"')}</div><h2>Play anyone</h2><p class="sub">Rated. You're matched with the next player who picks the same time.</p>${btn('find', 'Find an opponent', 'big', dis)}`;
-  else if (!off) h += `<div class="stat">Create a free account to challenge friends by username and play people you don't know.<div class="tools"><a class="btn" href="#account">Create account or sign in</a></div></div><h2>Play a friend without an account</h2><label class="l" for="nick">Your name</label><input class="field" id="nick" maxlength="20" autocomplete="nickname" placeholder="Guest" value="${esc(pref.name)}">${btn('invite', 'Get a link to send', 'big', dis)}`;
-  if (off) h += `<div class="tools"><a class="btn alt" href="#play">Play a bot instead</a></div>`;
+  else h += `<div class="stat">Create a free account to challenge friends by username and play people you don't know.<div class="tools"><a class="btn" href="#account">Create account or sign in</a></div></div><h2>Play a friend without an account</h2><label class="l" for="nick">Your name</label><input class="field" id="nick" maxlength="20" autocomplete="nickname" placeholder="Guest" value="${esc(pref.name)}">${btn('invite', 'Get a link to send', 'big', dis)}`;
   return h;
 }
 
@@ -432,12 +480,12 @@ const P = { n: 1, i: 0, cur: null, step: 0, left: 0, game: null, state: '', run:
 const pid = (n, i) => n + ':' + PUZZLES[n][i][0].split(' ')[0];
 const dayNo = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 const daily = () => dayNo() % PUZZLES[2].length;
-const isDaily = () => !P.endless && P.n === 2 && P.i === daily();
+const isDaily = () => !P.endless && !P.trek && P.n === 2 && P.i === daily();
 function setPuzzle(n, cur, again) {
-  Object.assign(P, { n, cur, step: 0, left: n, book: true, game: new Game(cur[0]), state: '', arrow: null, missed: false, hinted: null, again: !!again });
-  P.you = P.game.turn(); if (route === 'puzzles') render();
+  Object.assign(P, { n, cur, step: 0, left: n, book: true, game: new Game(cur[0]), state: '', arrow: null, missed: false, hinted: null, slips: 0, xp: null, again: !!again });
+  P.you = P.game.turn(); if (route === 'puzzles' || route === 'level') render();
 }
-function openPuzzle(n, i, again) { P.endless = false; P.i = i; setPuzzle(n, PUZZLES[n][i], again); }
+function openPuzzle(n, i, again) { P.endless = false; P.trek = 0; P.i = i; setPuzzle(n, PUZZLES[n][i], again); }
 function nextPuzzle() {
   if (P.endless) return nextEndless(P.n);
   const A = PUZZLES[P.n]; for (let k = 1; k <= A.length; k++) { const j = (P.i + k) % A.length; if (!solved.has(pid(P.n, j))) return openPuzzle(P.n, j); } openPuzzle(P.n, (P.i + 1) % A.length);
@@ -458,11 +506,11 @@ async function fill() {
   if (making || !P.endless || pool[P.n].length >= 3) return;
   making = true; const n = P.n, z = await makeOne(n); making = false;
   pool[n].push(z);
-  if (P.endless && P.state === 'load' && pool[P.n].length) setPuzzle(P.n, pool[P.n].shift());
+  if (P.endless && !P.trek && P.state === 'load' && pool[P.n].length) setPuzzle(P.n, pool[P.n].shift());
   if (route === 'puzzles' || P.state === 'load') fill();
 }
 function nextEndless(n) {
-  P.endless = true; P.n = n;
+  P.endless = true; P.trek = 0; P.n = n;
   if (pool[n].length) setPuzzle(n, pool[n].shift());
   else { P.game = null; P.cur = null; P.state = 'load'; if (route === 'puzzles') render(); }
   fill();
@@ -479,7 +527,7 @@ async function puzzleMove(u, dragged) {
   // Later on there can be more than one way to finish. Any move that still mates in time is right.
   const book = P.book && u === line[P.step];
   if (!mate && !book && !(P.step > 0 && !o && P.left > 1 && Gen.holds(g, P.left - 1))) {
-    P.state = 'no'; P.missed = true; P.run = 0; drawPuzzle(an); panel(); say('Not that one');
+    P.state = 'no'; P.slips++; P.missed = true; P.run = 0; drawPuzzle(an); panel(); say('Not that one');
     await wait(550); if (P.game !== g) return; g.undo(); drawPuzzle(); return;
   }
   P.book = book; P.step++; P.left--; drawPuzzle(an);
@@ -488,7 +536,7 @@ async function puzzleMove(u, dragged) {
   const r = g.move(P.book ? line[P.step] : Gen.defend(g, P.left)); P.step++; click(r.capture); drawPuzzle([sq(r.from), sq(r.to)]);
 }
 function puzzleSolved() {
-  if (!P.endless) { solved.add(pid(P.n, P.i)); store.set('solved', [...solved]); }
+  if (P.trek) trekDone(); else if (!P.endless) { solved.add(pid(P.n, P.i)); store.set('solved', [...solved]); }
   const t = today();
   if (isDaily()) t.puz = true;
   if (!P.again) {
@@ -497,6 +545,83 @@ function puzzleSolved() {
   }
   progress();
 }
+/* ---------- Journey: one level after another, for ever ---------- */
+// Progress is kept on this device and, with an account, on the server too. wait = levels the server hasn't heard about yet.
+const trek = Object.assign({ n: 0, stars: '', wait: [], next: null }, store.get('trek', {})), CHAPTER = 20;
+const PLACES = ['The Gatehouse', 'Rainfall Road', 'The Broken Bridge', 'Raven Wood', 'The Drowned Keep', 'Thunder Pass', 'The High Wall', 'Eye of the Storm'];
+const J = { chapter: null, by: 'journey', data: null, note: '' };
+const saveTrek = () => store.set('trek', trek);
+const starText = n => '\u2605'.repeat(n) + '\u2606'.repeat(3 - n);
+const starSum = () => [...trek.stars].reduce((s, c) => s + +c, 0);
+async function openTrek(l) {
+  l = Math.max(1, Math.min(trek.n + 1, l)); const k = Ranks.kind(l); let cur = JOURNEY[l - 1] || (trek.next && trek.next.l === l && trek.next.cur);
+  P.endless = false; P.trek = l; P.n = k;
+  if (!cur) { // past the ready-made levels: make a new one, and remember it so it's the same after a restart
+    P.game = null; P.cur = null; P.state = 'load'; if (route === 'level') render();
+    while (making) await wait(100); making = true; cur = await makeOne(k); making = false;
+    if (l === trek.n + 1) { trek.next = { l, cur }; saveTrek(); }
+    if (P.trek !== l) return;
+  }
+  setPuzzle(k, cur);
+}
+function trekDone() {
+  const l = P.trek, k = Ranks.kind(l), stars = P.slips ? P.slips === 1 ? 2 : 1 : 3, fresh = l === trek.n + 1, had = fresh ? 0 : +trek.stars[l - 1]; P.stars = stars;
+  if (fresh) { trek.n = l; trek.next = null; }
+  if (stars > had) { trek.stars = trek.stars.slice(0, l - 1) + stars + trek.stars.slice(l); trek.wait.push({ level: l, stars, fen: P.cur[0], moves: P.game.log.map(d => d.uci).join(' ') }); }
+  saveTrek();
+  if (fresh) { if (me) { P.xp = { gain: Ranks.TREK[k], was: Ranks.level(me.xp), now: me.xp + Ranks.TREK[k] }; me.xp = P.xp.now; } else P.xp = guestXp(Ranks.TREK[k]); }
+  if (me) sendTrek(); nav();
+}
+let sendingTrek = false;
+async function sendTrek() {
+  if (sendingTrek || !me) return; sendingTrek = true; let clean = true;
+  try {
+    while (me && trek.wait.length) {
+      const w = trek.wait[0], r = await fetch('api/level', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(w) });
+      if (r.status !== 400 && !r.ok) { clean = false; break; }
+      if (r.ok) { const j = await r.json(); if (me) me = j.me; }
+      trek.wait.shift(); saveTrek();
+    }
+  } catch { clean = false; }
+  sendingTrek = false;
+  // Everything is sent, so the account now has the true picture, including levels beaten on other devices.
+  if (clean && me && (me.journey.n !== trek.n || me.journey.stars !== trek.stars)) { trek.n = me.journey.n; trek.stars = me.journey.stars; saveTrek(); }
+  nav(); if (route === 'journey') drawJourney();
+}
+function trekPanel() {
+  const st = P.state, l = P.trek, mates = ['', 'one', 'two', 'three'][P.n];
+  if (st === 'load') return `<h1>Level ${l}</h1><div class="stat">Building this level just for you. It takes a few seconds.</div><div class="tools">${btn('trekMap', 'Map')}</div>`;
+  if (st === 'done') return `<h1>Level ${l} beaten</h1><p class="stars" role="img" aria-label="${P.stars} of 3 stars">${starText(P.stars)}</p>${P.xp ? xpLine(P.xp) : ''}${btn('trekNext', 'Level ' + (l + 1), 'big')}<div class="tools">${btn('trekMap', 'Map')}${btn('trekAgain', P.stars < 3 ? 'Try for 3 stars' : 'Replay')}</div>`;
+  return `<h1>Level ${l}</h1><p class="sub">${full(P.you)} mates in ${mates}.${l % 10 ? '' : ' This is a big one.'}</p><div class="stat ${st === 'no' ? 'bad' : ''}" id="pst">${st === 'no' ? 'Not that one. Try again.' : st === 'yes' ? 'Right. Keep going.' : `Find the move for ${full(P.you)}.`}</div><p class="sub">${P.slips ? 'Beat it to move on.' : 'No misses and no hints earns 3 stars.'}</p><div class="tools">${btn('phint', 'Hint')}${btn('trekMap', 'Map')}</div>`;
+}
+function drawJourney() {
+  const now = trek.n + 1, c = J.chapter ?? Math.floor(trek.n / CHAPTER), first = c * CHAPTER + 1, X = i => { const r = Math.floor(i / 5), k = i % 5; return 100 + (r % 2 ? 4 - k : k) * 150; }, Y = i => 90 + Math.floor(i / 5) * 128 + (i % 2 ? 16 : -8);
+  // The road snakes across four rows and carries on into the next chapter.
+  const line = n => { let d = `M${X(0) - 120} ${Y(0)}L${X(0)} ${Y(0)}`; for (let i = 1; i < n; i++) d += i % 5 ? `L${X(i)} ${Y(i)}` : `C${X(i) + (X(i) > 400 ? 90 : -90)} ${Y(i - 1)} ${X(i) + (X(i) > 400 ? 90 : -90)} ${Y(i)} ${X(i)} ${Y(i)}`; return d; };
+  const done = Math.max(0, Math.min(CHAPTER, trek.n - first + 2)); let h = `<path d="${line(CHAPTER)}L-20 ${Y(19)}" fill="none" stroke="#2f5650" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (done > 0) h += `<path d="${line(done)}" fill="none" stroke="#f5d547" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  for (let i = 0; i < CHAPTER; i++) {
+    const l = first + i, x = X(i), y = Y(i), big = l % 10 === 0, r = big ? 39 : 29, beat = l <= trek.n, cur = l === now;
+    const node = `<circle class="n" cx="${x}" cy="${y}" r="${r}" fill="${beat ? '#f5d547' : cur ? '#eef6ee' : '#24443f'}" stroke="${beat || cur ? '#10211f' : '#3a625a'}" stroke-width="4"/><text x="${x}" y="${y + 11}" fill="${beat || cur ? '#13211d' : '#a9c4b9'}">${l}</text>${beat ? `<text class="s" x="${x}" y="${y + r + 21}">${starText(+trek.stars[l - 1])}</text>` : ''}`;
+    h += (cur ? `<circle class="now" cx="${x}" cy="${y}" r="${r + 8}" fill="none" stroke="#f5d547" stroke-width="5"/>` : '') + (beat || cur ? `<a href="#level" data-lv="${l}" aria-label="Level ${l}${beat ? ', ' + trek.stars[l - 1] + ' of 3 stars' : ', next'}">${node}</a>` : node);
+  }
+  $('jmain').innerHTML = `<div class="jtop"><div><h1>Journey</h1><p class="lead">${trek.n ? `${trek.n} ${trek.n === 1 ? 'level' : 'levels'} beaten, ${starSum()} stars.` : 'Beat a level to unlock the next. It never runs out.'}</p></div>${btn('trekPlay', 'Play level ' + now, '')}</div><svg id="road" viewBox="0 0 800 570" role="group" aria-label="Map of levels ${first} to ${first + 19}">${h}</svg><div class="jnav">${btn('jprev', 'Back', 'alt', c ? '' : 'disabled')}<b>${PLACES[c % PLACES.length]}, levels ${first} to ${first + 19}</b>${btn('jnext', 'Ahead')}</div>`;
+  drawLeaders();
+}
+function drawLeaders() {
+  const val = r => J.by === 'xp' ? 'Level ' + Ranks.level(r.xp) : J.by === 'comp' ? (r.comp === null ? 'Unranked' : Ranks.RANKS[Ranks.rank(r.comp)].n + ' ' + r.comp) : `${r.journey} <small>${r.stars}\u2605</small>`, line = r => `<li class="${me && r.name === me.name ? 'me' : ''}"><span>${r.at}</span><b>${esc(r.name)}</b><span>${val(r)}</span></li>`, D = J.data;
+  $('board2').innerHTML = `<h2>Leaderboard</h2>${seg('by', J.by, [['journey', 'Journey'], ['xp', 'Level'], ['comp', 'Ranked']])}` + (link.state === 'off' ? '<p class="lead">The leaderboard opens when online play is switched on. Your progress is saved here until then.</p>'
+    : !D ? `<p class="lead">${J.note || 'Loading\u2026'}</p>` : `<ul class="lead2">${D.rows.map(line).join('')}${D.mine && D.mine.at > 100 ? line(D.mine) : ''}</ul><p class="lead small">${D.total} ${D.total === 1 ? 'player' : 'players'}.${me ? '' : ' <a href="#account">Sign in</a> to join.'}</p>`);
+}
+async function loadLeaders() { if (link.state === 'off') return; const by = J.by; try { const d = await api('GET', 'leaders?by=' + by); if (J.by === by) J.data = d; } catch (x) { J.note = esc(x.message); } if (route === 'journey') drawLeaders(); }
+function openJourney() { drawJourney(); loadLeaders(); }
+$('journey').addEventListener('click', e => {
+  const a = e.target.closest('[data-lv]'); if (a) { e.preventDefault(); return playTrek(+a.dataset.lv); }
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.do) acts[b.dataset.do](); if (b.dataset.set === 'by') { J.by = b.dataset.v; J.data = null; J.note = ''; drawLeaders(); loadLeaders(); }
+});
+function playTrek(l) { J.chapter = null; P.trek = l; P.game = null; P.state = 'load'; openTrek(l); location.hash = '#level'; }
+
 function puzzlePanel() {
   const A = PUZZLES[P.n], st = P.state, mates = ['', 'one', 'two', 'three'][P.n];
   const won = A.filter((_, i) => solved.has(pid(P.n, i))).length;
@@ -605,7 +730,7 @@ function drawLesson(anim) {
 function nextBook() { const s = T.line[T.game.log.length]; if (!s) return null; const g = T.game, m = g.moves().find(v => g.san(v).replace(/[+#]/g, '') === s); return m ? uci(m) : null; }
 async function lessonMove(u, dragged) {
   const g = T.game, d = g.move(u), an = dragged ? null : [sq(d.from), sq(d.to)]; T.last = [sq(d.from), sq(d.to)]; click(d.capture);
-  const done = () => { T.state = 'done'; learnt.add(T.kind + T.i); store.set('learnt', [...learnt]); progress(); say('Done'); drawLesson(an); panel(); };
+  const done = () => { T.state = 'done'; learnt.add(T.kind + T.i); store.set('learnt', [...learnt]); progress(); say('Done'); tourTalk(true); drawLesson(an); panel(); };
   if (T.kind === 'open') { if (g.log.length === T.line.length) return done(); drawLesson(an); return panel(); }
   const L = LESSONS[T.i]; T.used++;
   if (L.goal === 'take') {
@@ -616,10 +741,10 @@ async function lessonMove(u, dragged) {
   }
   const ok = L.goal === 'mate' ? (g.over() && g.over().why === 'checkmate') : L.goal(d);
   if (ok) return done();
-  T.state = 'no'; drawLesson(an); panel(); await wait(650); if (T.game !== g) return; g.undo(); T.last = null; drawLesson();
+  T.state = 'no'; tourTalk(false); drawLesson(an); panel(); await wait(650); if (T.game !== g) return; g.undo(); T.last = null; drawLesson();
 }
 function learnPanel() {
-  if (!T.kind) return `<h1>Learn chess</h1><p class="sub">Pick anything. You learn each one by doing it on the board.</p><h2>Pieces and rules</h2><ul class="list">${LESSONS.map((l, i) => `<li><button type="button" data-les="${i}">${piece(l.p)}${l.t}${learnt.has('rule' + i) ? '<em>done</em>' : ''}</button></li>`).join('')}</ul><h2>Openings</h2><ul class="list">${OPEN.map((o, i) => `<li><button type="button" data-ope="${i}">${o[0]}${learnt.has('open' + i) ? '<em>done</em>' : ''}</button></li>`).join('')}</ul>`;
+  if (!T.kind) return `<h1>Learn chess</h1><p class="sub">Pick anything. You learn each one by doing it on the board.</p><div class="meet">${folk()}<div><b>New to chess?</b> ${Coach.get(coachId()).n} can walk you through it.<div class="tools">${btn('coachTour', 'Tutorial', '')}${btn('goCoach', 'Ask a question')}</div></div></div><h2>Pieces and rules</h2><ul class="list">${LESSONS.map((l, i) => `<li><button type="button" data-les="${i}">${piece(l.p)}${l.t}${learnt.has('rule' + i) ? '<em>done</em>' : ''}</button></li>`).join('')}</ul><h2>Openings</h2><ul class="list">${OPEN.map((o, i) => `<li><button type="button" data-ope="${i}">${o[0]}${learnt.has('open' + i) ? '<em>done</em>' : ''}</button></li>`).join('')}</ul>`;
   const done = T.state === 'done';
   if (T.kind === 'open') {
     const o = OPEN[T.i], n = T.game.log.length;
@@ -628,6 +753,75 @@ function learnPanel() {
   }
   const L = LESSONS[T.i];
   return `<h1>${L.t}</h1><p class="sub">${L.x}</p><div class="stat ${done ? 'good' : T.state === 'no' ? 'bad' : ''}">${done ? 'Done' + (L.n ? ` in ${T.used} ${T.used === 1 ? 'move' : 'moves'}${T.used > L.n ? `. It can be done in ${L.n}.` : ', the fewest possible.'}` : '. That\'s it.') : T.state === 'no' ? 'Not quite. Try another move.' : L.n ? `Moves used: ${T.used}. It can be done in ${L.n}.` : 'White to move.'}</div><div class="tools">${done ? btn('lnext', 'Next lesson', '') : ''}${btn('lagain', 'Start over')}${btn('lall', 'All lessons')}</div>`;
+}
+
+/* ---------- Coach and tutorial ---------- */
+const chat = []; let picking = false, note1 = '';
+const coachId = () => pref.coach || Coach.COACHES[0].id, folk = (id = coachId(), x = '') => `<div class="person ${x}" data-who="${id}">${Coach.person(id)}</div>`;
+// The coaches' lines are recordings, one file per coach. Only the words on screen matter if a file can't be loaded.
+const packs = {}; let ears = null, saying = [], sayNo = 0, lips = 0;
+const pack = id => packs[id] = packs[id] || fetch(`voices/${id}.bin?v=${Voices.v}`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(e => { delete packs[id]; throw e; });
+const mouth = (id, on, open) => document.querySelectorAll('.person').forEach(e => { const me1 = e.dataset.who === id; e.classList.toggle('lively', me1 && on); e.classList.toggle('talk', me1 && open); });
+function hush() { sayNo++; clearInterval(lips); for (const s of saying) try { s.stop(); } catch { /* not started */ } saying = []; mouth('', false, false); }
+async function speak(say2, id = coachId()) {
+  hush(); const my = sayNo, L = [].concat(say2).filter(Boolean), V = Voices[id]; if (pref.mute || !V) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state !== 'running') await Promise.race([ac.resume(), wait(400)]); if (ac.state !== 'running') return; // browsers stay silent until the first click
+    if (!ears) { ears = ac.createAnalyser(); ears.fftSize = 512; ears.connect(ac.destination); }
+    const all = await pack(id), clips = (await Promise.all(L.map(t => { const p = V[Coach.key(t)]; return p && ac.decodeAudioData(all.slice(p[0], p[0] + p[1])); }))).filter(Boolean);
+    if (my !== sayNo || !clips.length) return;
+    let t = ac.currentTime + 0.05; for (const b of clips) { const s = ac.createBufferSource(); s.buffer = b; s.connect(ears); s.start(t); saying.push(s); t += b.duration + 0.12; }
+    const w = new Uint8Array(ears.fftSize); // the mouth follows the sound
+    lips = setInterval(() => { if (ac.currentTime > t) return hush(); ears.getByteTimeDomainData(w); let n = 0; for (const v of w) n += (v - 128) ** 2; mouth(id, true, Math.sqrt(n / w.length) > 6); }, 75);
+  } catch { /* no sound here: the words are on screen */ }
+}
+// Nobody gets coaching in the middle of a game.
+const midGame = () => S && !S.result && !S.viewed && (S.mode === 'live' || S.game.log.length > 0);
+const newcomer = () => !store.get('toured', false) && !trek.n && !learnt.size && !solved.size && !Object.keys(beaten).length && !xpNow() && !store.get('game', null);
+function drawCoach() {
+  const e = $('cobox'), c = Coach.get(coachId()), first = !pref.coach;
+  if (first || picking) {
+    e.innerHTML = `<h1>${first ? 'Pick your coach' : 'Change your coach'}</h1><p class="lead">${first ? 'They\'ll teach you the game, and you can talk to them whenever you\'re not in a match.' : 'Listen to each one, then choose.'}</p><div class="pickc">${Coach.COACHES.map(k => `<div>${folk(k.id)}<h2>${k.n}</h2><p>${k.d}</p><button type="button" class="btn alt" data-hear="${k.id}">Hear ${k.n.split(' ').pop()}</button><button type="button" class="btn" data-choose="${k.id}">Choose</button></div>`).join('')}</div>` +
+      (first ? `<div class="tools fit" style="margin-top:18px">${btn('coachSkip', 'I already know chess')}</div>` : ''); return;
+  }
+  if (midGame()) { hush(); e.innerHTML = `<div class="talkto">${folk()}<div><h1>After your game</h1><p class="lead">You're in the middle of a game, and I don't coach during those. Finish it and come and find me.</p><div class="tools fit"><a class="btn" href="#${S.mode === 'live' ? 'online' : 'play'}">Back to your game</a></div></div></div>`; return; }
+  if (!chat.length) chat.push({ t: note1 || `${c.hello} ${Coach.L.ask}` }); note1 = '';
+  const at = store.get('tour', 0), old = $('ask') ? $('ask').value : '';
+  e.innerHTML = `<div class="talkto"><div>${folk()}<div class="tools">${btn('coachTour', at ? 'Continue tutorial' : 'Tutorial', '')}${btn('coachPick', 'Change coach')}</div>` +
+    `<div class="tools">${btn('coachMute', pref.mute ? 'Turn voice on' : 'Turn voice off')}</div>` +
+    `</div><div><h1>${c.n}</h1><div id="chat" aria-live="polite" style="margin-top:14px">${chat.map(m => `<div class="${m.you ? 'you' : ''}">${esc(m.t)}${m.go ? `<br><a class="btn" href="#${m.go[1]}">${esc(m.go[0])}</a>` : ''}</div>`).join('')}</div><div class="asks">${asks().map(q => `<button type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div><form id="askform"><input class="field" id="ask" maxlength="200" autocomplete="off" placeholder="Ask about chess or this game" aria-label="Your question"><button class="btn">Ask</button></form></div></div>`;
+  $('ask').value = old; $('chat').scrollTop = 1e6;
+}
+// Four suggestions, changing as the talk goes on.
+const asks = () => { const said = new Set(chat.filter(m => m.you).map(m => m.t)), n = said.size, pool = [...Coach.START, ...Coach.FAQ.map(f => f.q)].filter(q => !said.has(q)); return n ? [0, 1, 2, 3].map(i => pool[(n * 7 + i * 9) % pool.length]).filter((q, i, a) => a.indexOf(q) === i) : pool.slice(0, 4); };
+function askCoach(t) {
+  t = t.trim(); if (!t || midGame()) return drawCoach(); const x = xpNow(), l = Ranks.level(x);
+  const r = Coach.answer(t, coachId(), { name: me ? me.name : '', level: l, toNext: Ranks.total(l + 1) - x, journey: trek.n, beaten: Object.keys(beaten), solved: solved.size, rank: unlocked() ? Ranks.RANKS[Ranks.rank(me.comp.points)].n : '', legends: LEGENDS.map(L => [L.n, L.n + ' ' + L.k + '. ' + L.d]), openings: OPEN.map(o => [o[0], o[2]]) });
+  chat.push({ you: true, t }, { t: r.text, go: r.go }); if (chat.length > 60) chat.splice(0, 2); $('ask').value = ''; drawCoach(); $('ask').focus({ preventScroll: true }); speak(r.say);
+}
+$('coach').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.hear) { const c = Coach.get(d.hear); pref.mute = false; speak([c.hello, Coach.L.sound], c.id); return; }
+  if (d.choose) { const first = !pref.coach; pref.coach = d.choose; keep(); picking = false; chat.length = 0; if (first) return acts.coachTour(); drawCoach(); return speak(Coach.get(d.choose).hello); }
+  if (d.ask) return askCoach(d.ask); if (d.do) acts[d.do]();
+});
+$('coach').addEventListener('submit', e => { e.preventDefault(); askCoach($('ask').value); });
+
+function tourStep(n) {
+  n = Math.max(0, Math.min(Coach.TOUR.length - 1, n)); store.set('toured', true); store.set('tour', n && n < Coach.TOUR.length - 1 ? n : 0);
+  const s = Coach.TOUR[n]; T.tour = n; T.kind = null; T.game = null; T.last = null; T.state = '';
+  if (s.les !== undefined) openLesson('rule', s.les); else render();
+  speak([n ? '' : Coach.get(coachId()).hello, s.x || LESSONS[s.les].x]);
+}
+// The coach reacts to each try during the tutorial.
+function tourTalk(ok) { if (route !== 'tutorial') return; const c = Coach.get(coachId()); T.word = Coach.pick(ok ? c.yes : c.no, Math.random); speak(T.word); }
+function tutorPanel() {
+  const n = T.tour, s = Coach.TOUR[n], L = s.les !== undefined ? LESSONS[s.les] : null, done = T.state === 'done', no = T.state === 'no', say2 = L ? (done || no ? T.word : L.x) : (n ? '' : Coach.get(coachId()).hello + ' ') + s.x;
+  return `<div class="tutor">${folk()}<div><h1>${L ? L.t : s.t}</h1><div class="bub">${esc(say2)}</div></div></div>` +
+    (L ? `<div class="stat ${done ? 'good' : no ? 'bad' : ''}">${done ? 'Done. On to the next.' : no ? 'Try another move.' : L.goal === 'take' ? `Your turn. ${T.used ? `Moves used: ${T.used}.` : 'Tap a white piece, then where it should go.'}` : 'Your turn, as White.'}</div>` : '') +
+    (s.end ? btn('tourBot', 'Play Thistle', 'big') + `<div class="tools">${btn('trekPlay', 'Start the Journey')}${btn('goCoach', 'Talk to me')}</div>` : btn('tourNext', L && !done ? 'Skip this one' : 'Next', 'big' + (L && !done ? ' alt' : ''))) +
+    `<div class="steps" role="img" aria-label="Step ${n + 1} of ${Coach.TOUR.length}">${Coach.TOUR.map((_, i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div><div class="tools">${n ? btn('tourBack', 'Back') : ''}${btn('tourSay', 'Say it again')}${s.end ? '' : btn('tourQuit', 'Leave tutorial')}</div>`;
 }
 
 /* ---------- Live games ---------- */
@@ -641,7 +835,7 @@ async function connect() {
     return setTimeout(connect, Math.min(15000, 1000 * 2 ** link.tries++));
   }
   link.tries++;
-  await loadMe(); nav(); if (route === 'account') openAccount(); if (route === 'admin') openAdmin();
+  await loadMe(); nav(); if (route === 'account') openAccount();
   if (link.ws) return;
   const ws = link.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/live');
   ws.onopen = () => {
@@ -658,7 +852,7 @@ const refreshOnline = () => { nav(); if (route === 'online') { if (inGame()) { b
 const mine = m => S && S.mode === 'live' && S.id === m.id;
 const hear = {
   status(m) { link.online = m.online; link.playing = m.playing; if (!inGame()) refreshOnline(); },
-  waiting(m) { link.waiting = { kind: 'find', time: m.time }; link.note = ''; refreshOnline(); },
+  waiting(m) { link.waiting = { kind: 'find', time: m.time, comp: m.comp }; link.note = ''; refreshOnline(); },
   idle() { link.waiting = null; refreshOnline(); },
   invite(m) { store.set('seat', { id: m.id, token: m.token }); link.waiting = { kind: 'invite', to: m.to, here: m.here, url: (SITE.server ? SITE.server + '/' : location.origin + location.pathname) + '#join-' + m.id }; link.note = ''; S0.copied = false; if (route !== 'online') go('online'); refreshOnline(); },
   expired(m) { store.set('seat', null); link.waiting = null; link.note = m.msg || 'That invite ran out. Make a new one.'; if (m.msg && route !== 'online') toast(m.msg); refreshOnline(); },
@@ -672,9 +866,9 @@ const hear = {
     if (m.result && !(S && S.id === m.id) && route !== 'online') { store.set('seat', null); return link.send({ t: 'leave' }); } // a finished game from earlier: don't drag the player back to it
     store.set('seat', { id: m.id, token: m.token }); link.waiting = null; link.note = '';
     const same = S && S.id === m.id, g = new Game(); for (const u of m.moves) g.move(u);
-    S = { mode: 'live', id: m.id, you: m.you, game: g, at: null, flip: same ? S.flip : m.you === 'b', result: m.result, names: m.names, clocks: m.clocks, running: m.running, since: performance.now(), draw: m.draw, here: m.here, inc: 0, review: null, ratings: m.ratings, rated: m.rated, saved: m.saved }; calls.delete(m.id); drawCall();
+    S = { mode: 'live', id: m.id, you: m.you, game: g, at: null, flip: same ? S.flip : m.you === 'b', result: m.result, names: m.names, clocks: m.clocks, running: m.running, since: performance.now(), draw: m.draw, here: m.here, inc: 0, review: null, ratings: m.ratings, rated: m.rated, comp: m.comp, saved: m.saved }; calls.delete(m.id); drawCall();
     if (!same) { click(true); say('Game started. You are ' + full(m.you)); }
-    if (route !== 'online' || /^#join-/.test(location.hash)) go('online'); render();
+    hush(); if (route !== 'online' || /^#join-/.test(location.hash)) go('online'); render();
   },
   move(m) {
     if (!mine(m)) return;
@@ -682,7 +876,7 @@ const hear = {
     S.clocks = m.clocks; S.running = m.running; S.since = performance.now(); S.draw = m.draw;
     if (inGame()) { bars(); panel(); }
   },
-  over(m) { if (!mine(m) || S.result) return; S.clocks = m.clocks; S.running = false; S.draw = null; S.saved = m.saved; S.change = m.change; if (m.change) { S.ratings = { w: m.change.w.now, b: m.change.b.now }; me.rating = m.change[S.you].now; } end(m.result); if (m.result.off) store.set('seat', null); },
+  over(m) { if (!mine(m) || S.result) return; S.clocks = m.clocks; S.running = false; S.draw = null; S.saved = m.saved; S.change = m.change; if (m.change) { S.ratings = { w: m.change.w.now, b: m.change.b.now }; if (me) { if (S.comp) me.comp.points = m.change[S.you].now; else me.rating = m.change[S.you].now; } } if (me && m.xp && m.xp[S.you]) { S.xp = m.xp[S.you]; me.xp = S.xp.now; } else if (!me && m.result.winner === S.you) S.xp = guestXp(Ranks.WIN.online); end(m.result); if (m.result.off) store.set('seat', null); },
   draw(m) { if (mine(m)) { S.draw = m.by; panel(); } },
   left(m) { if (mine(m)) { S.here = { ...S.here, [other(S.you)]: false }; S.note = S.result ? 'Your opponent has left.' : 'Your opponent lost connection. They have a minute to come back.'; bars(); panel(); } },
   back(m) { if (mine(m)) { S.here = { w: true, b: true }; S.note = ''; bars(); panel(); } },
@@ -690,19 +884,19 @@ const hear = {
 };
 
 /* ---------- Accounts ---------- */
-let me = null, canClaim = false, form = 'up', book = null, code = '', acctNote = '', adm = null, admFind = '';
+let me = null, canClaim = false, form = 'up', book = null, code = '', acctNote = '';
 async function api(method, path, body) {
   let r; try { r = await fetch('api/' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body) }); } catch { throw new Error('No connection. Try again.'); }
   let j = {}; try { j = await r.json(); } catch { /* no details */ }
   if (!r.ok) throw new Error(j.error || 'Something went wrong. Try again.');
   return j;
 }
-async function loadMe() { try { const r = await api('GET', 'me'); me = r.me; canClaim = r.canClaim; } catch { me = null; } }
+async function loadMe() { try { const r = await api('GET', 'me'); me = r.me; canClaim = r.canClaim; } catch { me = null; } if (me) { sendWins(); sendTrek(); } }
 const relink = () => { if (link.ws) link.ws.close(); }; // sign the live connection in or out too
 const input = (id, label, type, auto, x = '') => `<label class="l" for="${id}">${label}</label><input class="field" id="${id}" name="${id}" type="${type}" autocomplete="${auto}" required ${x}>`;
 const when = t => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-const codeBox = () => code ? `<div class="stat good"><b>Write down your recovery code</b><p>It's the only way back in if you forget your password. It won't be shown again.</p><p class="code">${esc(code)}</p><div class="tools">${btn('codeCopy', 'Copy code')}${btn('codeOk', 'I\'ve saved it', '')}</div></div>` : '';
-const gameLine = (g, i, src) => { const mine = me && (g.w === me.name ? 'w' : g.b === me.name ? 'b' : null), r = !g.winner ? 'Draw' : src === 'mine' && mine ? (g.winner === mine ? 'Won' : 'Lost') : full(g.winner) + ' won'; return `<li><span><b>${esc(g.w)}</b> v <b>${esc(g.b)}</b></span><small>${r} by ${esc(g.why)}, ${Math.ceil(g.moves.length / 2)} moves, ${esc(g.tc)}, ${when(g.ended)}</small><button type="button" class="btn alt" data-view="${src}:${i}">View</button></li>`; };
+const codeBox = () => code ? `<div class="stat good"><b>Write down your recovery code</b><p>It's the only way back in if you forget your password. It won't be shown again.</p><p class="code">${esc(code)}</p><div class="tools">${btn('codeCopy', 'Copy code')}${btn('codeOk', 'I\'ve saved it', '')}</div>${newcomer() ? `<p>New to chess?</p><div class="tools">${btn('goCoach', 'Meet your coach')}</div>` : ''}</div>` : '';
+const gameLine = (g, i, src) => { const mine = me && (g.w === me.name ? 'w' : g.b === me.name ? 'b' : null), r = !g.winner ? 'Draw' : src === 'mine' && mine ? (g.winner === mine ? 'Won' : 'Lost') : full(g.winner) + ' won'; return `<li><span><b>${esc(g.w)}</b> v <b>${esc(g.b)}</b></span><small>${r} by ${esc(g.why)}, ${Math.ceil(g.moves.length / 2)} moves, ${g.comp ? 'competitive' : esc(g.tc)}, ${when(g.ended)}</small><button type="button" class="btn alt" data-view="${src}:${i}">View</button></li>`; };
 
 function drawAccount() {
   const e = $('acctbox'); let h = '';
@@ -716,7 +910,7 @@ function drawAccount() {
       [['up', 'Create an account'], ['in', 'I have an account'], ['rec', 'Forgot password']].filter(f => f[0] !== form).map(f => `<button type="button" data-form="${f[0]}">${f[1]}</button>`).join('') +
       '</div><p class="lead small">We keep your username, your games and a scrambled copy of your password. Games between people are checked for computer help, including whether you switch away from the page on your turn.</p>';
   } else {
-    h = codeBox() + `<h1>${esc(me.name)}</h1><p class="lead">Rating ${me.rating}. ${me.wins} won, ${me.losses} lost, ${me.draws} drawn in rated games. Tell friends your username and they can challenge you.</p><div class="tools fit">${btn('goOnline', 'Play online', '')}${installer ? btn('install', 'Install the app') : ''}${me.admin ? btn('goAdmin', 'Moderation') : ''}${btn('signout', 'Sign out')}</div><p class="err" role="alert">${esc(acctNote)}</p>`;
+    h = codeBox() + `<h1>${esc(me.name)}</h1>${levelBar()}${Ranks.level(me.xp) >= Ranks.UNLOCK ? rankCard() + `<p class="lead">${me.comp.wins} won, ${me.comp.losses} lost, ${me.comp.draws} drawn in competitive.</p>` : `<p class="lead">Competitive unlocks at level ${Ranks.UNLOCK}.</p>`}<p class="lead">Casual rating ${me.rating}. ${me.wins} won, ${me.losses} lost, ${me.draws} drawn. Tell friends your username and they can challenge you.</p><div class="tools fit">${btn('goOnline', 'Play online', '')}${installer ? btn('install', 'Install the app') : ''}${me.admin ? `<a class="btn alt" href="${SITE.server || ''}/admin" target="_blank" rel="noopener">Admin panel</a>` : ''}${btn('signout', 'Sign out')}</div><p class="err" role="alert">${esc(acctNote)}</p>`;
     h += '<h2>Your latest games</h2>' + (book && book.games.length ? `<ul class="games">${book.games.map((g, i) => gameLine(g, i, 'mine')).join('')}</ul>` : '<p class="lead">Games you play against people appear here.</p>');
     if (book && book.blocks.length) h += `<h2>Blocked players</h2><ul class="games">${book.blocks.map(n => `<li><span><b>${esc(n)}</b></span><button type="button" class="btn alt" data-unblock="${esc(n)}">Unblock</button></li>`).join('')}</ul>`;
     if (canClaim) h += `<h2>Run this site?</h2><p class="lead">Nobody is the admin yet. Enter the admin code from your server to review reports and suspend players.</p><form id="claimform" class="card">${input('acode', 'Admin code', 'text', 'off', 'spellcheck="false"')}<button class="btn big" type="submit">Become admin</button></form>`;
@@ -725,7 +919,7 @@ function drawAccount() {
   e.innerHTML = h;
 }
 async function openAccount() { drawAccount(); if (me) { try { book = await api('GET', 'mine'); me = book.me; } catch (x) { acctNote = x.message; } if (route === 'account') drawAccount(); nav(); } }
-const signedIn = r => { me = r.me; code = r.recovery || ''; acctNote = ''; book = null; relink(); api('GET', 'me').then(x => { canClaim = x.canClaim; openAccount(); }).catch(() => {}); };
+const signedIn = r => { me = r.me; sendWins(); sendTrek(); code = r.recovery || ''; acctNote = ''; book = null; relink(); api('GET', 'me').then(x => { canClaim = x.canClaim; openAccount(); }).catch(() => {}); };
 const FORMS = {
   async acctform(f) { const b = { name: f.uname.value.trim(), pass: f.upass.value }; if (form === 'rec') b.code = f.ucode.value; signedIn(await api('POST', { up: 'signup', in: 'login', rec: 'recover' }[form], b)); },
   async claimform(f) { me = (await api('POST', 'claim', { code: f.acode.value })).me; canClaim = false; toast('You\'re the admin of this site'); openAccount(); },
@@ -745,7 +939,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-view],[data-unblock],[data-form]'); if (!b) return; const d = b.dataset;
   if (d.form) { form = d.form; acctNote = ''; drawAccount(); $('uname').focus(); }
   if (d.unblock) { try { await api('POST', 'block', { name: d.unblock, on: false }); } catch (x) { acctNote = x.message; } openAccount(); }
-  if (d.view) { const [s, i] = d.view.split(':'); viewGame(s === 'mine' ? book.games[i] : adm.list[i]); }
+  if (d.view) { viewGame(book.games[d.view.split(':')[1]]); }
 });
 $('acctbox').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) acts[b.dataset.do](); });
 
@@ -753,7 +947,7 @@ $('acctbox').addEventListener('click', e => { const b = e.target.closest('[data-
 const calls = new Map();
 function drawCall() {
   const m = [...calls.values()].pop(), e = $('call'); e.hidden = !m; if (!m) return;
-  e.innerHTML = `<p><b>${esc(m.from)}</b>${m.rating ? ` (${m.rating})` : ''} challenges you. ${m.time.min} + ${m.time.inc}, you play ${full(m.you)}.</p><div>${btn('accept', 'Accept', '', `data-id="${m.id}"`)}${btn('decline', 'Decline', 'alt', `data-id="${m.id}"`)}</div>`;
+  e.innerHTML = `<p><b>${esc(m.from)}</b>${m.rating ? ` (${m.rating})` : ''} challenges you. ${timeName(m.time)} each, you play ${full(m.you)}.</p><div>${btn('accept', 'Accept', '', `data-id="${m.id}"`)}${btn('decline', 'Decline', 'alt', `data-id="${m.id}"`)}</div>`;
 }
 $('call').addEventListener('click', e => {
   const b = e.target.closest('[data-do]'); if (!b) return; const id = b.dataset.id;
@@ -772,37 +966,6 @@ function openReport(name, game) {
   d.showModal();
 }
 
-/* ---------- Moderation page, for admins ---------- */
-async function openAdmin() {
-  if (!me || !me.admin) { $('adminbox').innerHTML = '<h1>Moderation</h1><p class="lead">Only the site\'s admin can see this.</p>'; return; }
-  try { adm = await api('GET', 'admin' + (admFind ? '?q=' + encodeURIComponent(admFind) : '')); } catch (x) { $('adminbox').innerHTML = `<h1>Moderation</h1><p class="lead">${esc(x.message)}</p>`; return; }
-  adm.list = []; if (route === 'admin') drawAdmin();
-}
-function person(u) {
-  const act = (a, t, c = 'alt') => `<button type="button" class="btn ${c}" data-act="${a}" data-name="${esc(u.name)}">${t}</button>`;
-  const games = u.games.map(g => gameLine(g, adm.list.push(g) - 1, 'adm')).join('');
-  return `<div class="person"><p><b>${esc(u.name)}</b> Rating ${u.rating}, ${u.rated} rated games, joined ${when(u.made)}, reported ${u.reports} ${u.reports === 1 ? 'time' : 'times'}.${u.ban ? ` <mark>Suspended ${esc(u.ban)}</mark>` : ''}${u.mute ? ` <mark>Can't challenge ${esc(u.mute)}</mark>` : ''}</p>` +
-    (u.checks.length ? `<div class="scroll"><table><tr><th>Checked game</th><th>Engine's first choice</th><th>Pawns lost per move</th><th>Timing spread</th><th>Left page</th><th>Verdict</th></tr>${u.checks.map(c => `<tr><td>${when(c.at)}, ${c.n} moves</td><td>${Math.round(c.best * 100)}%</td><td>${(c.loss / 100).toFixed(2)}</td><td>${Math.round(c.steady * 100)}%</td><td>${Math.round(c.away * 100)}%</td><td>${c.points >= 3 ? '<mark>Suspicious</mark>' : 'Normal'}</td></tr>`).join('')}</table></div>` : '') +
-    (games ? `<details><summary>Latest games</summary><ul class="games">${games}</ul></details>` : '') +
-    (u.admin ? '' : `<div class="tools fit">${u.ban ? act('unban', 'Lift suspension') : act('ban:1', 'Suspend 1 day') + act('ban:7', 'Suspend 7 days') + act('ban:0', 'Ban for good', '')}${u.mute ? act('unmute', 'Allow challenges') : act('mute:7', 'Stop challenges 7 days')}${act('rename', 'Reset username')}${act('recovery', 'New recovery code')}</div>`) + '</div>';
-}
-function drawAdmin() {
-  const A = adm, item = (h, u, id, k) => `<li>${h}${person(u)}<button type="button" class="btn alt" data-act="${k}" data-id="${id}">${k === 'closeFlag' ? 'Looks fair, clear it' : 'Nothing wrong, close it'}</button></li>`;
-  $('adminbox').innerHTML = `<h1>Moderation</h1><p class="lead">${A.users} players, ${A.games} games. Fair-play flags are a reason to look, not proof. Open a few games and use Review before banning anyone.</p><p class="err" role="alert"></p>` +
-    `<h2>Fair-play flags (${A.flags.length})</h2>${A.flags.length ? `<ul class="cases">${A.flags.map(f => item(`<p>${esc(f.why)}</p>`, f.user, f.id, 'closeFlag')).join('')}</ul>` : '<p class="lead">Nobody is flagged.</p>'}` +
-    `<h2>Reports (${A.reports.length})</h2>${A.reports.length ? `<ul class="cases">${A.reports.map(r => item(`<p><b>${esc(r.reason)}</b>, reported by ${esc(r.by)} on ${when(r.at)}.${r.note ? ` "${esc(r.note)}"` : ''}</p>${r.game ? `<ul class="games">${gameLine(r.game, A.list.push(r.game) - 1, 'adm')}</ul>` : ''}`, r.user, r.id, 'closeReport')).join('')}</ul>` : '<p class="lead">No open reports.</p>'}` +
-    `<h2>Find a player</h2><form id="findform" class="find"><input class="field" id="fname" aria-label="Username" value="${esc(admFind)}"><button class="btn">Find</button></form>${A.found ? person(A.found) : A.found === null ? '<p class="lead">No player has that username.</p>' : ''}` +
-    (A.held.length ? `<h2>Suspended or restricted</h2>${A.held.map(person).join('')}` : '') +
-    (A.log.length ? `<h2>Moderation log</h2><ul class="log">${A.log.map(l => `<li>${when(l.at)}: ${esc(l.admin)} ${esc(l.act)}${l.about && l.about !== l.admin ? ', ' + esc(l.about) : ''}${l.note ? `. Reason: ${esc(l.note)}` : ''}</li>`).join('')}</ul>` : '');
-}
-$('adminbox').addEventListener('submit', e => { e.preventDefault(); admFind = $('fname').value.trim(); openAdmin(); });
-$('adminbox').addEventListener('click', async e => {
-  const b = e.target.closest('[data-act]'); if (!b) return; const [act, days] = b.dataset.act.split(':'), name = b.dataset.name, body = { act, name, days: +days || 0, id: +b.dataset.id || 0 };
-  if (act === 'ban') { const n = prompt(`Suspend ${name}${+days ? ` for ${days} ${days === '1' ? 'day' : 'days'}` : ' for good'}? They'll be shown this reason:`, ''); if (n === null) return; body.note = n; }
-  else if (act === 'rename' && !confirm(`Replace the username ${name} with a random one?`)) return;
-  try { const r = await api('POST', 'admin', body); if (r.recovery) prompt(`New recovery code for ${name}. Give it only to them:`, r.recovery); await openAdmin(); toast('Done'); } catch (x) { $('adminbox').querySelector('.err').textContent = x.message; }
-});
-
 /* ---------- Install as an app ---------- */
 let installer = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; $('install').hidden = false; if (route === 'account') drawAccount(); });
@@ -814,14 +977,38 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S 
 /* ---------- Routing and events ---------- */
 function go(r) { if (location.hash !== '#' + r) { history.replaceState(null, '', '#' + r); } route = r; }
 function nav() {
-  document.querySelectorAll('#nav nav a').forEach(a => a.hash === '#' + route ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('#nav nav a').forEach(a => a.hash === '#' + ({ level: 'journey', tutorial: 'coach' }[route] || route) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('acct').textContent = me ? me.name : 'Sign in';
   route === 'account' ? $('acct').setAttribute('aria-current', 'page') : $('acct').removeAttribute('aria-current');
+  if (SITE.app) hud();
   $('back').hidden = !(S && S.mode === 'live' && !S.result && route !== 'online');
+}
+// The downloaded game's main menu and game bar.
+const unlocked = () => me && Ranks.level(me.xp) >= Ranks.UNLOCK;
+function hud() {
+  const open = S && !S.result && !S.viewed && (S.mode === 'live' || S.game.log.length), c = document.querySelector('[data-m=cont]');
+  document.body.classList.toggle('top', route === 'home');
+  c.hidden = !open; if (open) c.hash = S.mode === 'live' ? '#online' : '#play';
+  $('card').innerHTML = `<b class="who">${me ? esc(me.name) : 'Guest'}</b>${levelBar()}${unlocked() ? rankCard() : ''}`;
+  $('chip').innerHTML = (unlocked() ? badge(Ranks.rank(me.comp.points)) : '') + 'Level ' + Ranks.level(xpNow());
+  $('where').textContent = { play: S && inGame() ? '' : 'Play bots', online: S && inGame() ? (S.comp ? 'Competitive' : '') : S0.only === 'comp' ? 'Competitive' : 'Play online', puzzles: 'Puzzles', journey: 'Journey', level: 'Journey', challenges: 'Challenges', learn: 'Learn', coach: 'Coach', tutorial: 'Tutorial', account: me ? 'Your profile' : 'Account' }[route] || '';
+}
+function startMenu() {
+  document.body.classList.add('app'); const L = $('items'), say1 = a => { $('desc').textContent = a ? a.dataset.d : ''; };
+  for (const e of ['focusin', 'pointerover']) L.addEventListener(e, v => { const a = v.target.closest('a'); if (a) say1(a); });
+  L.addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; click(); if (a.dataset.m !== 'cont') S0.only = a.dataset.m || ''; });
+  $('mfoot').addEventListener('click', e => { const f = e.target.dataset.f; if (f === 'sound') $('sound').onclick(); if (f === 'full') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (f === 'quit') window.close(); });
+  addEventListener('keydown', e => {
+    if (document.querySelector('dialog[open]')) return;
+    if (e.key === 'Escape' && route === 'level') { location.hash = '#journey'; return; }
+    if (e.key === 'Escape' && route !== 'home' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { location.hash = '#home'; return; }
+    if (route !== 'home' || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+    e.preventDefault(); const A = [...L.querySelectorAll('a:not([hidden])')], i = A.indexOf(document.activeElement), n = i < 0 ? 0 : (i + (e.key === 'ArrowDown' ? 1 : -1) + A.length) % A.length; A[n].focus();
+  });
 }
 function panel() {
   const p = $('panel'), a = document.activeElement, f = a && p.contains(a) ? (a.id ? '#' + a.id : a.dataset.do ? `[data-do="${a.dataset.do}"]` : a.dataset.set ? `[data-set="${a.dataset.set}"][data-v="${a.dataset.v}"]` : a.dataset.ply ? `[data-ply="${a.dataset.ply}"]` : null) : null;
-  p.innerHTML = inGame() ? gamePanel() : { play: setupPanel, online: onlinePanel, puzzles: puzzlePanel, learn: learnPanel }[route]();
+  p.innerHTML = inGame() ? gamePanel() : { play: setupPanel, online: onlinePanel, puzzles: puzzlePanel, level: trekPanel, learn: learnPanel, tutorial: tutorPanel }[route]();
   if (f) { const e = p.querySelector(f); if (e) e.focus({ preventScroll: true }); }
   const c = p.querySelector('.moves [aria-current]'), box = p.querySelector('.moves');
   if (c && box) box.scrollTop = c.offsetTop - box.offsetTop - box.clientHeight / 2;
@@ -829,20 +1016,23 @@ function panel() {
 }
 function render() {
   nav();
-  $('home').hidden = route !== 'home'; $('challenges').hidden = route !== 'challenges'; $('account').hidden = route !== 'account'; $('admin').hidden = route !== 'admin'; $('arena').hidden = ['home', 'challenges', 'account', 'admin'].includes(route);
-  document.title = (route === 'home' ? '' : { play: 'Bots', online: 'Play online', puzzles: 'Puzzles', challenges: 'Challenges', learn: 'Learn', account: 'Account', admin: 'Moderation' }[route] + ' · ') + SITE.name;
+  $('home').hidden = route !== 'home'; $('challenges').hidden = route !== 'challenges'; $('account').hidden = route !== 'account'; $('journey').hidden = route !== 'journey'; $('coach').hidden = route !== 'coach'; $('arena').hidden = ['home', 'journey', 'coach', 'challenges', 'account'].includes(route);
+  document.title = (route === 'home' ? '' : { play: 'Bots', online: 'Play online', puzzles: 'Puzzles', journey: 'Journey', level: 'Level ' + P.trek, challenges: 'Challenges', learn: 'Learn', coach: 'Coach', tutorial: 'Tutorial', account: 'Account' }[route] + ' · ') + SITE.name;
   if (route === 'home') return;
   if (route === 'challenges') return drawChallenges();
+  if (route === 'journey') return openJourney();
+  if (route === 'coach') return drawCoach();
   if (route === 'account') return openAccount();
-  if (route === 'admin') return openAdmin();
-  if (inGame()) drawGame(); else if (route === 'puzzles') { if (!P.game && P.state !== 'load') return openPuzzle(2, daily()); drawPuzzle(); if (P.endless) fill(); }
-  else if (route === 'learn') drawLesson(); else draw({ ...idle(), flip: route === 'play' && pref.foe === 'bot' && pref.color === 'b' });
+  if (inGame()) drawGame(); else if (route === 'level') { if (!P.trek) return openTrek(trek.n + 1); drawPuzzle(); } else if (route === 'puzzles') { if (P.trek || (!P.game && P.state !== 'load')) return openPuzzle(2, daily()); drawPuzzle(); if (P.endless) fill(); }
+  else if (route === 'tutorial') { if (T.tour == null) return tourStep(store.get('tour', 0)); drawLesson(); } else if (route === 'learn') drawLesson(); else draw({ ...idle(), flip: route === 'play' && pref.foe === 'bot' && pref.color === 'b' });
   $('arena').className = !inGame() && (route === 'play' || route === 'online' || (route === 'learn' && !T.kind)) ? 'setup' : '';
   bars(); panel();
 }
 function onHash() {
-  const h = location.hash.slice(1), j = /^join-([A-Za-z0-9]{6})$/.exec(h), was = route;
-  route = j ? 'online' : ['home', 'play', 'online', 'puzzles', 'challenges', 'learn', 'account', 'admin'].includes(h) ? h : 'home';
+  let h = location.hash.slice(1); if (SITE.app && !h && !onHash.met && newcomer()) { h = 'coach'; history.replaceState(null, '', '#coach'); } onHash.met = true;
+  const j = /^join-([A-Za-z0-9]{6})$/.exec(h), was = route;
+  route = j ? 'online' : ['home', 'play', 'online', 'puzzles', 'journey', 'level', 'challenges', 'learn', 'coach', 'tutorial', 'account'].includes(h) ? h : 'home';
+  if (was !== route) { hush(); if (T.tour != null && route !== 'tutorial') { T.tour = null; T.kind = null; T.game = null; T.last = null; } if (route === 'coach') picking = false; }
   if (j && link.ready) link.send({ t: 'join', id: j[1] });
   if (route === 'online' && link.ready) link.send({ t: 'status' });
   render(); if (was !== route) scrollTo(0, 0);
@@ -876,6 +1066,10 @@ const acts = {
     S.copied = await copy(t); if (!S.copied) S.note = 'Your browser blocked copying.'; panel();
   },
   find() { link.note = ''; link.send({ t: 'name', name: pref.name }); link.send({ t: 'find', time: parseTime(pref.live) }); },
+  trekPlay() { playTrek(trek.n + 1); }, trekNext() { openTrek(P.trek + 1); }, trekAgain() { setPuzzle(P.n, P.cur, true); }, trekMap() { J.chapter = null; location.hash = '#journey'; },
+  jprev() { J.chapter = (J.chapter ?? Math.floor(trek.n / CHAPTER)) - 1; drawJourney(); }, jnext() { J.chapter = (J.chapter ?? Math.floor(trek.n / CHAPTER)) + 1; drawJourney(); },
+  findcomp() { link.note = ''; link.send({ t: 'find', comp: true }); },
+  nextcomp() { acts.new(); acts.findcomp(); },
   challenge() {
     const n = (S0.friend || '').trim(); if (!n) { $('friend').focus(); return; }
     link.note = ''; store.set('friends', [n, ...recent().filter(x => x.toLowerCase() !== n.toLowerCase())].slice(0, 6));
@@ -884,7 +1078,10 @@ const acts = {
   },
   report() { openReport(rival(), S.saved); },
   async block() { const me0 = S, n = rival(); if (!confirm('Block ' + n + '? You won\'t be matched again and they can\'t challenge you.')) return; try { await api('POST', 'block', { name: n, on: true }); me0.blocked = true; } catch (x) { me0.note = x.message; } if (S === me0) panel(); },
-  goOnline() { location.hash = '#online'; }, goAdmin() { location.hash = '#admin'; },
+  coachTour() { const n = store.get('tour', 0); if (route === 'tutorial') tourStep(n); else { location.hash = '#tutorial'; } }, coachPick() { hush(); picking = true; drawCoach(); }, coachMute() { pref.mute = !pref.mute; keep(); hush(); drawCoach(); },
+  coachSkip() { store.set('toured', true); location.hash = '#home'; }, goCoach() { location.hash = '#coach'; },
+  tourNext() { tourStep(T.tour + 1); }, tourBack() { tourStep(T.tour - 1); }, tourQuit() { location.hash = '#coach'; }, tourSay() { const s = Coach.TOUR[T.tour]; speak(s.x || LESSONS[s.les].x); }, tourBot() { hush(); if (midGame()) { location.hash = '#play'; return; } route = 'play'; location.hash = '#play'; begin('bot', { level: 0, color: 'w', time: '0+0' }); },
+  goOnline() { location.hash = '#online'; },
   async signout() { try { await api('POST', 'logout', {}); } catch (x) { acctNote = x.message; return drawAccount(); } me = null; book = null; code = ''; form = 'in'; acctNote = ''; relink(); drawAccount(); nav(); },
   async codeCopy() { toast(await copy(code) ? 'Copied' : 'Your browser blocked copying. Write it down.'); }, codeOk() { code = ''; drawAccount(); },
   async install() { if (installer) { installer.prompt(); await installer.userChoice; installer = null; $('install').hidden = true; } else toast('Tap the Share button, then Add to Home Screen.'); },
@@ -900,7 +1097,7 @@ const acts = {
     const D = dailyGame(), n = D.t; route = 'play'; location.hash = '#play';
     begin('bot', { level: D.level, color: n === 'as Black' ? 'b' : 'w', time: n === 'with a clock running' ? '10+0' : '0+0' });
   },
-  phint() { if (P.game.turn() !== P.you) return; const u = P.book ? P.cur[1].split(' ')[P.step] : Gen.attack(P.game, P.left); P.missed = true; P.run = 0; if (B.sel === sq(u.slice(0, 2)) || P.hinted === P.step) { P.arrow = [sq(u.slice(0, 2)), sq(u.slice(2, 4))]; drawPuzzle(); } else { P.hinted = P.step; B.sel = sq(u.slice(0, 2)); paint(); $('pst').textContent = 'Move this piece. Tap Hint again to see where.'; } },
+  phint() { if (P.game.turn() !== P.you) return; const u = P.book ? P.cur[1].split(' ')[P.step] : Gen.attack(P.game, P.left); P.slips++; P.missed = true; P.run = 0; if (B.sel === sq(u.slice(0, 2)) || P.hinted === P.step) { P.arrow = [sq(u.slice(0, 2)), sq(u.slice(2, 4))]; drawPuzzle(); } else { P.hinted = P.step; B.sel = sq(u.slice(0, 2)); paint(); $('pst').textContent = 'Move this piece. Tap Hint again to see where.'; } },
   lagain() { openLesson(T.kind, T.i); }, lall() { T.kind = null; T.game = null; T.last = null; render(); },
   lnext() { const n = T.kind === 'open' ? OPEN.length : LESSONS.length; if (T.i + 1 < n) openLesson(T.kind, T.i + 1); else if (T.kind === 'rule') openLesson('open', 0); else acts.lall(); },
 };
@@ -925,7 +1122,7 @@ $('panel').addEventListener('input', e => { if (e.target.id === 'friend') S0.fri
 $('panel').addEventListener('focusin', e => { if (e.target.id === 'invite') e.target.select(); });
 addEventListener('keydown', e => { if (!inGame() || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowLeft') { e.preventDefault(); acts.prev(); } if (e.key === 'ArrowRight') { e.preventDefault(); acts.next(); } });
 $('sound').onclick = () => { pref.sound = !pref.sound; keep(); label(); click(); };
-const label = () => { $('sound').textContent = 'Sound: ' + (pref.sound ? 'on' : 'off'); }; label();
+const label = () => { $('sound').textContent = document.querySelector('[data-f=sound]').textContent = 'Sound: ' + (pref.sound ? 'on' : 'off'); }; label();
 addEventListener('hashchange', onHash);
 addEventListener('pagehide', save);
 addEventListener('resize', () => { if (inGame() && S.review && S.review.done) chart(); });
@@ -953,6 +1150,7 @@ $('cast').onclick = e => { const a = e.target.closest('a'); if (a) { pref.level 
     botTurn();
   }
 }
+if (SITE.app) startMenu();
 onHash();
 connect();
 if (!SITE.app && 'serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {}); // lets the site be installed and opened offline
