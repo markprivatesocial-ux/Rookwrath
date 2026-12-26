@@ -90,7 +90,21 @@ test('admin: claim once, reports, rename, mute, suspend mid-game', async () => {
   assert.equal((await api('GET', 'me', null, cy.cookie)).me, null); assert.match((await api('POST', 'login', { name: 'Cyrus', pass: PASS })).error, /suspended/);
   await api('POST', 'admin', { act: 'unban', name: 'Cyrus' }, ann.cookie); assert.equal((await api('POST', 'login', { name: 'Cyrus', pass: PASS })).status, 200);
   const n = (await api('POST', 'admin', { act: 'rename', name: 'Cyrus' }, ann.cookie)).name; assert.match(n, /^Player\d{6}$/);
-  assert.ok((await api('GET', 'admin', null, ann.cookie)).log.length >= 5); b.ws.close();
+  assert.ok((await api('GET', 'admin/logs?kind=admin', null, ann.cookie)).rows.length >= 5); b.ws.close();
+});
+test('admin panel: only for admins; players, games, logs, health and actions', async () => {
+  for (const p of ['admin', 'admin/players', 'admin/player?name=Ann', 'admin/games', 'admin/logs']) { assert.equal((await api('GET', p, null, bob.cookie)).status, 403, p); assert.equal((await api('GET', p)).status, 401, p); }
+  const pg = await fetch('http://' + host + '/admin'); assert.equal(pg.status, 200); assert.equal(pg.headers.get('x-frame-options'), 'DENY'); for (const p of ['/admin/admin.js', '/admin/..%2faccounts.js', '/admin/../accounts.js', '/accounts.js']) assert.equal((await fetch('http://' + host + p)).status, p === '/admin/admin.js' ? 200 : 404, p);
+  await api('POST', 'login', { name: 'Bob_7', pass: 'my secret typo' }); console.error(new Error('test fault postgres://me:hunter2@db/x'));
+  const logs = await api('GET', 'admin/logs', null, ann.cookie), s = JSON.stringify(logs); assert.ok(logs.rows.some(l => l.name === 'Bob_7' && /wrong password/.test(l.text))); assert.ok(logs.rows.some(l => l.kind === 'error' && /test fault/.test(l.text))); assert.ok(!/hunter2|secret typo/.test(s));
+  assert.ok((await api('GET', 'admin/logs?kind=error', null, ann.cookie)).rows.every(l => l.kind === 'error'));
+  const find = async q => (await api('GET', 'admin/players?q=' + encodeURIComponent(q), null, ann.cookie)).rows.map(u => u.name); assert.deepEqual(await find('ob_'), ['Bob_7']); assert.deepEqual(await find('%'), []);
+  const one = await api('GET', 'admin/player?name=bob_7', null, ann.cookie); assert.ok(one.user.games.length); assert.ok(one.user.games[0].times); assert.ok(!/"pass"|recover"|"hash"/.test(JSON.stringify(one))); assert.equal((await api('GET', 'admin/player?name=nobody9', null, ann.cookie)).status, 404);
+  const zoe = await signup('Zoe'), a = await client(bob.cookie), z = await client(zoe.cookie); a.send({ t: 'challenge', name: 'Zoe', time: T, color: 'w' }); z.send({ t: 'join', id: (await z.next('challenged')).id }); const g = await a.next('game'); await z.next('game');
+  const h = (await api('GET', 'admin', null, ann.cookie)).health; assert.equal(h.games[0].id, g.id); assert.ok(h.errors >= 1); assert.ok(h.online >= 2);
+  assert.equal((await api('POST', 'admin', { act: 'endGame', id: g.id }, ann.cookie)).status, 200); assert.equal((await z.next('over')).result.winner, null); assert.equal((await api('POST', 'admin', { act: 'endGame', id: g.id }, ann.cookie)).status, 400);
+  A.run("UPDATE users SET xp=900, jlevel=2, jmap='33', jstars=6 WHERE key='zoe'"); await api('POST', 'admin', { act: 'reset', name: 'Zoe' }, ann.cookie); const r = (await api('GET', 'me', null, zoe.cookie)).me; assert.equal(r.xp, 0); assert.deepEqual(r.journey, { n: 0, stars: '' });
+  await api('POST', 'admin', { act: 'signout', name: 'Zoe' }, ann.cookie); await z.next('kicked'); assert.equal((await api('GET', 'me', null, zoe.cookie)).me, null); a.ws.close();
 });
 test('sign-in attempts are limited', async () => { let s; for (let i = 0; i < 25; i++) s = (await api('POST', 'login', { name: 'Ann', pass: 'guess' + i })).status; assert.equal(s, 429); });
 test('delete account', async () => {
@@ -103,4 +117,5 @@ test('three suspicious games raise one flag; a cleared flag needs new evidence',
   add(901, 3); add(902, 4); FP.consider(A, u.id); const n = () => A.get('SELECT COUNT(*) n FROM flags WHERE uid=?', u.id).n; assert.equal(n(), 0);
   add(903, 3); FP.consider(A, u.id); FP.consider(A, u.id); assert.equal(n(), 1);
   A.run('UPDATE flags SET open=0 WHERE uid=?', u.id); FP.consider(A, u.id); assert.equal(n(), 1);
+  assert.equal(FP.habit(3, 10), false, 'a strong player with a few odd games'); assert.equal(FP.habit(5, 10), true);
 });

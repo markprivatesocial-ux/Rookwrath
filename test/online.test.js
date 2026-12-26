@@ -30,6 +30,7 @@ test('friend link, full game to checkmate, rematch swaps colours', async () => {
 });
 test('quick match pairs the same time control only', async () => {
   const a = await member('Alma'), b = await member('Bert'), c = await member('Cleo');
+  for (const min of [3, 5, 10, 30, 60, 120]) { a.send({ t: 'find', time: { min, inc: 0 } }); assert.equal((await a.next('waiting')).time.min, min); }
   a.send({ t: 'find', time: { min: 5, inc: 0 } }); await a.next('waiting');
   c.send({ t: 'find', time: { min: 10, inc: 0 } }); await c.next('waiting');
   b.send({ t: 'find', time: { min: 5, inc: 0 } });
