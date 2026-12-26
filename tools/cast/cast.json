@@ -1,0 +1,134 @@
+{
+  "juno": {
+    "is": "A bubbly young American woman in her early twenties, bright, warm, slightly husky voice with a natural smile in it. Sounds like a real person chatting with a close friend, casual, spontaneous, lively ups and downs in pitch, little breaths, not an announcer.",
+    "says": {
+      "hello": "Hey, I'm Juno! So glad you're here.",
+      "yes": "Ooh, nice one!",
+      "no": "So close! Have another go.",
+      "teach": "A fork is one piece attacking two things at once. Your opponent can only save one. Knights are the best at it."
+    },
+    "mood": {
+      "hello": "Greeting someone they are genuinely delighted to meet, big warm smile.",
+      "yes": "Thrilled and proud, bursting out with excitement, almost laughing.",
+      "no": "Kind and sympathetic, a little wince, then encouraging.",
+      "teach": "Explaining something they love, relaxed and conversational, stressing the important words, with natural pauses."
+    },
+    "at": {
+      "hello": [
+        0,
+        71040
+      ],
+      "yes": [
+        71040,
+        107520
+      ],
+      "no": [
+        107520,
+        176640
+      ],
+      "teach": [
+        176640,
+        322560
+      ]
+    }
+  },
+  "bram": {
+    "is": "A gruff, weathered old British sea captain in his late sixties, deep gravelly chesty voice with a West Country accent. Hearty and full of character, speaks like a real old man telling stories in a pub, rough edges, chuckles under his breath, not an announcer.",
+    "says": {
+      "hello": "Ahoy there. Captain Bram, at your service.",
+      "yes": "Ha! Fine work, sailor.",
+      "no": "Rough water. Try another way.",
+      "teach": "The rook slides in straight lines, up, down or sideways. It's worth five points."
+    },
+    "mood": {
+      "hello": "Greeting someone they are genuinely delighted to meet, big warm smile.",
+      "yes": "Thrilled and proud, bursting out with excitement, almost laughing.",
+      "no": "Kind and sympathetic, a little wince, then encouraging.",
+      "teach": "Explaining something they love, relaxed and conversational, stressing the important words, with natural pauses."
+    },
+    "at": {
+      "hello": [
+        0,
+        84480
+      ],
+      "yes": [
+        84480,
+        163200
+      ],
+      "no": [
+        163200,
+        241920
+      ],
+      "teach": [
+        241920,
+        439680
+      ]
+    }
+  },
+  "odessa": {
+    "is": "An elderly British woman in her seventies, gentle, slightly raspy, warm grandmotherly voice. Unhurried and thoughtful with real pauses and soft breaths, quietly amused, intimate, like talking across a kitchen table, not an announcer.",
+    "says": {
+      "hello": "Good day. I am Odessa. Sit down, we have time.",
+      "yes": "Lovely. Remember that feeling.",
+      "no": "Patience. There is a better move.",
+      "teach": "When you have no plan, find your worst piece and give it a better square."
+    },
+    "mood": {
+      "hello": "Greeting someone they are genuinely delighted to meet, big warm smile.",
+      "yes": "Thrilled and proud, bursting out with excitement, almost laughing.",
+      "no": "Kind and sympathetic, a little wince, then encouraging.",
+      "teach": "Explaining something they love, relaxed and conversational, stressing the important words, with natural pauses."
+    },
+    "at": {
+      "hello": [
+        0,
+        142080
+      ],
+      "yes": [
+        142080,
+        261120
+      ],
+      "no": [
+        261120,
+        366720
+      ],
+      "teach": [
+        366720,
+        487680
+      ]
+    }
+  },
+  "rafe": {
+    "is": "An energetic American man in his thirties, a sports coach with a slightly hoarse, raw, punchy voice. Sounds like a real coach on the sideline, passionate, loud and encouraging, big swings in energy, not an announcer.",
+    "says": {
+      "hello": "All right, champ! I'm Rafe. Let's get to work.",
+      "yes": "That's what I'm talking about!",
+      "no": "Shake it off. Go again!",
+      "teach": "Before you let go of a piece, look at the square you're moving to and ask what can take it."
+    },
+    "mood": {
+      "hello": "Greeting someone they are genuinely delighted to meet, big warm smile.",
+      "yes": "Thrilled and proud, bursting out with excitement, almost laughing.",
+      "no": "Kind and sympathetic, a little wince, then encouraging.",
+      "teach": "Explaining something they love, relaxed and conversational, stressing the important words, with natural pauses."
+    },
+    "at": {
+      "hello": [
+        0,
+        78720
+      ],
+      "yes": [
+        78720,
+        117120
+      ],
+      "no": [
+        117120,
+        161280
+      ],
+      "teach": [
+        161280,
+        264960
+      ]
+    }
+  }
+}
