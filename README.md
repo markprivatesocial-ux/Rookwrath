@@ -1,0 +1,77 @@
+# Rookwrath
+
+![Rookwrath](docs/rookwrath.png)
+
+A free chess game: seven computer opponents, endless puzzles, daily challenges, lessons and game review. No ads, nothing locked.
+
+## Download
+
+**[Download Rookwrath for Windows](https://github.com/markprivatesocial-ux/Rookwrath/releases/latest/download/Rookwrath-Setup.exe)**, then open the file. It installs itself and starts.
+
+Windows may say it doesn't recognise the app, because it isn't signed. Choose **More info**, then **Run anyway**.
+
+The game works without an internet connection. Accounts and online 1v1 games need the online server below.
+
+# For whoever runs Rookwrath
+
+## Put it on the internet
+
+You need a GitHub account, a Render account and a domain name.
+
+1. **Upload the code.** On github.com make a new private repository, choose "uploading an existing file", and drag in everything from this folder except `node_modules`. Commit.
+2. **Start the site.** On render.com choose New, then Blueprint, and pick that repository. Render reads `render.yaml` and starts the site at an address ending in `.onrender.com`. Online games work there straight away.
+3. **Add your domain.** Buy it from any domain registrar. In Render open the service, then Settings, then Custom Domains, and add it. Render shows the DNS records to copy into your registrar's DNS page.
+
+**Before step 2, make the free database.** Sign up at neon.com, create a project, and copy its connection string. Render asks for it as `DATABASE_URL`. Accounts, ratings and reports are kept there. Treat that string like a password and never put it in the code.
+
+Render's free plan puts the site to sleep after 15 minutes without visitors, and waking takes about a minute. Accounts are safe, but a game in progress ends if the server restarts. For an always-on site, change `plan: free` to `plan: starter` in `render.yaml`; that costs money.
+
+4. **Make yourself the admin.** Sign up on your new site straight away. In Render open the service, then Environment, copy `ADMIN_CODE`, and enter it on your account page. That works once, for one person.
+Any host that runs Node.js 22.13 or newer also works: `npm ci`, then `npm start`. A `Dockerfile` is included.
+
+## Try it on your own computer
+
+Install Node.js from nodejs.org, open a terminal in this folder, then:
+
+    npm ci
+    npm start
+
+Open http://localhost:3000 in two browser windows to play yourself.
+
+## Switch on online play in the downloaded game
+
+Once the server is running, put its address in `server.json`, for example `{ "server": "https://rookwrath.onrender.com" }`, and commit. Downloaded games pick it up the next time they start.
+
+## Release a new version of the game
+
+Raise `version` in `desktop/package.json`, then open **Actions**, **Release**, **Run workflow**. It builds the game, checks that it plays, and puts it on the Releases page.
+
+## Change things
+
+| What | Where |
+|---|---|
+| Site name | `public/config.js`, plus the title and description at the top of `public/index.html` |
+| Colours | the `:root` block at the top of `public/index.html` |
+| The legends | `LEGENDS` in `public/app.js`; how strong each one is: `LEVELS` in `public/engine.js` |
+| Lessons and openings | `LESSONS` and `OPEN` in `public/app.js` |
+| Puzzle collection | `public/puzzles.js` |
+| Endless puzzle maker | `public/gen.js` |
+| Challenges | `DAILY` and `GOALS` in `public/app.js` |
+
+Run `npm test` after changing anything.
+
+## Accounts, moderation and fair play
+
+- **Accounts** need a username and password, no email. Each new player gets a recovery code. If they lose it, an admin can issue a new one from the Moderation page.
+- **Moderation** (Account, then Moderation): review reports and fair-play flags, watch the games, suspend or ban, stop someone sending challenges, or reset an offensive username. Every action is logged. The filtered words are in `names.js`.
+- **Fair play:** the server checks every move and runs the clocks. After each game between people it compares the moves with the chess engine and looks at timing. Accounts with a pattern are flagged for you. Nobody is banned automatically, because strong honest play can look like a computer. No site can catch every cheat. The rules are in `fairplay.js`.
+- **Accounts are stored** in the database at `DATABASE_URL`. Without one, they go in `data/rookwrath.db` on the same computer.
+
+## What it doesn't have yet
+
+- **Email.** There are no password reset emails or notices to players who are away.
+- **Chat.** Left out on purpose: it needs far more moderation.
+- **Saved live games.** Games in progress live in the server's memory, so a restart ends them. It runs as one server, not several.
+## Credits
+
+Code, pieces, crests, artwork and puzzles were made for this site. Fonts are Barlow and Big Shoulders Display, under the SIL Open Font License (see `public/fonts`). The live connection uses the `ws` package (MIT).

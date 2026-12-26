@@ -1,0 +1,18 @@
+{
+  "name": "rookwrath",
+  "version": "1.0.0",
+  "description": "Free online chess: live games, computer opponents, puzzles, lessons and game review.",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "pg": "^8.23.1",
+    "ws": "^8.18.0"
+  }
+}

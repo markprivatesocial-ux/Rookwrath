@@ -1,0 +1,20 @@
+# Tells Render (render.com) how to run the site, on the Free plan.
+# Accounts are kept in a separate free Postgres database, so they survive when the server sleeps or restarts.
+# Render asks for DATABASE_URL when you set the site up: paste the connection string from neon.com there.
+services:
+  - type: web
+    name: rookwrath
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/status
+    envVars:
+      - key: NODE_VERSION
+        value: 26.15.1
+      - key: TRUST_PROXY
+        value: "1"
+      - key: ADMIN_CODE
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
