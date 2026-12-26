@@ -2,7 +2,7 @@
 process.env.DB_FILE = ':memory:'; process.env.ADMIN_CODE = 'TEST-CODE'; process.env.LEAVE_MS = 400; process.env.FIRST_MS = 3000; process.env.CHECK_MS = 5;
 const test = require('node:test'), assert = require('node:assert'), WebSocket = require('ws');
 const { server, wss, games, fair } = require('../server.js'), A = require('../accounts.js'), names = require('../names.js'), FP = require('../fairplay.js');
-const { Game } = require('../public/core.js'), Engine = require('../public/engine.js');
+const { Game } = require('../public/core.js'), Ranks = require('../public/ranks.js'), Engine = require('../public/engine.js');
 let host; const open = [];
 test.before(() => new Promise(r => server.listen(0, () => { host = '127.0.0.1:' + server.address().port; r(); })));
 test.after(() => { open.forEach(w => w.terminate()); games.forEach(g => Object.values(g.timers).forEach(clearTimeout)); fair.stop(); wss.close(); server.close(); });
@@ -105,6 +105,17 @@ test('admin panel: only for admins; players, games, logs, health and actions', a
   assert.equal((await api('POST', 'admin', { act: 'endGame', id: g.id }, ann.cookie)).status, 200); assert.equal((await z.next('over')).result.winner, null); assert.equal((await api('POST', 'admin', { act: 'endGame', id: g.id }, ann.cookie)).status, 400);
   A.run("UPDATE users SET xp=900, jlevel=2, jmap='33', jstars=6 WHERE key='zoe'"); await api('POST', 'admin', { act: 'reset', name: 'Zoe' }, ann.cookie); const r = (await api('GET', 'me', null, zoe.cookie)).me; assert.equal(r.xp, 0); assert.deepEqual(r.journey, { n: 0, stars: '' });
   await api('POST', 'admin', { act: 'signout', name: 'Zoe' }, ann.cookie); await z.next('kicked'); assert.equal((await api('GET', 'me', null, zoe.cookie)).me, null); a.ws.close();
+});
+test('an admin can set their own level for testing, and only their own', async () => {
+  const set = (level, cookie, more) => api('POST', 'admin', { act: 'level', level, ...more }, cookie), lv = n => Ranks.level(A.byName(n).xp), bobs = A.byName('Bob_7').xp;
+  assert.equal((await set(9, bob.cookie)).status, 403); assert.equal((await set(9)).status, 401); assert.equal(A.byName('Bob_7').xp, bobs);
+  for (const n of [1, 5, 50, 4]) { assert.equal((await set(n, ann.cookie)).me.xp, Ranks.total(n)); assert.equal(lv('Ann'), n); }
+  const c = await client(ann.cookie); c.send({ t: 'find', comp: true }); assert.match((await c.next('error')).msg, /level 5/);
+  await set(5, ann.cookie); c.send({ t: 'find', comp: true }); assert.equal((await c.next('waiting')).comp, true, 'opens without signing in again'); c.ws.close();
+  for (const n of [0, 51, -3, 2.5, '7', null, undefined, 1e9]) assert.equal((await set(n, ann.cookie)).status, 400, String(n)); assert.equal(lv('Ann'), 5);
+  await set(8, ann.cookie, { name: 'Bob_7' }); assert.equal(lv('Ann'), 8); assert.equal(A.byName('Bob_7').xp, bobs, 'a name in the request is ignored');
+  A.run('UPDATE users SET xp=xp+30 WHERE key=?', 'ann'); assert.equal((await set(8, ann.cookie)).me.xp, Ranks.total(8) + 30, 'picking the level you have keeps your XP');
+  await set(1, ann.cookie); assert.ok((await api('GET', 'admin/logs?kind=admin', null, ann.cookie)).rows.some(l => l.text === `Ann set their own level to 1 (it was 8, with ${Ranks.total(8) + 30} XP)`));
 });
 test('sign-in attempts are limited', async () => { let s; for (let i = 0; i < 25; i++) s = (await api('POST', 'login', { name: 'Ann', pass: 'guess' + i })).status; assert.equal(s, 429); });
 test('delete account', async () => {
