@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rookwrath admin</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Barlow;font-weight:400;src:url(/fonts/barlow-latin-400-normal.woff2)format('woff2')}
+@font-face{font-family:Barlow;font-weight:600;src:url(/fonts/barlow-latin-600-normal.woff2)format('woff2')}
+@font-face{font-family:'Big Shoulders Display';font-weight:800;src:url(/fonts/big-shoulders-display-latin-800-normal.woff2)format('woff2')}
+:root{color-scheme:dark;--k:#10211f;--k2:#18302d;--k3:#24443f;--k4:#2f5650;--line:#2c4f49;--acc:#f5d547;--on:#13211d;--bad:#ff7f5c;--ink:#eef6ee;--dim:#a9c4b9;--title:'Big Shoulders Display',Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--k);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif}[hidden]{display:none!important}
+h1,h2{font-family:var(--title);font-weight:800;line-height:1.05;margin:0}h1{font-size:38px}h2{font-size:25px;margin:30px 0 10px}p{margin:0 0 10px}button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#app{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:100vh}
+aside{background:#0c1b19;padding:22px 14px;display:flex;flex-direction:column;gap:4px}aside b{font:800 27px/1 var(--title);padding:0 10px 16px}
+aside a{padding:10px;border-radius:6px;text-decoration:none;color:var(--dim);font-weight:600;display:flex;justify-content:space-between}aside a:hover{color:var(--ink)}aside a[aria-current]{background:var(--k3);color:var(--ink)}
+aside i{font-style:normal;background:var(--acc);color:var(--on);border-radius:9px;padding:0 8px;font-size:13px;line-height:22px}aside p{margin:auto 10px 0;color:var(--dim);font-size:14px}
+main{padding:28px clamp(16px,3vw,44px) 60px;max-width:1240px}
+@media(max-width:760px){#app{display:block}aside{flex-direction:row;overflow-x:auto;padding:10px;align-items:center;gap:0}aside b,aside p{display:none}aside a{gap:6px;white-space:nowrap}}
+.btn{border:0;border-radius:6px;background:var(--k3);color:var(--ink);font-weight:600;padding:7px 14px;min-height:38px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}.btn:hover{background:var(--k4)}.btn.go{background:var(--acc);color:var(--on)}.btn.go:hover{background:#ffe676}.btn.bad{background:var(--bad);color:var(--on)}.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.field{background:var(--k);border:2px solid var(--k4);border-radius:6px;padding:6px 11px;min-height:40px}label{display:block;font-weight:600;margin:12px 0 4px}
+.state{background:var(--k2);border-radius:8px;padding:14px 18px;margin:16px 0;font-size:17px}.state.bad{background:var(--bad);color:var(--on)}.state ul{margin:4px 0 0;padding-left:20px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th{text-align:left;color:var(--dim);font-weight:600;font-size:14px}th,td{padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}td{font-variant-numeric:tabular-nums}td.n{white-space:nowrap}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 34px;margin:0}.facts div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line)}.facts dt{color:var(--dim)}.facts dd{margin:0;font-weight:600;text-align:right}
+.case{background:var(--k2);border-radius:8px;padding:16px 18px;margin-bottom:12px}.link{background:none;border:0;padding:0;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+mark{background:var(--bad);color:var(--on);border-radius:4px;padding:1px 7px;font-weight:600;white-space:nowrap}.dim{color:var(--dim)}.err{color:var(--bad);font-weight:600}
+dialog{background:var(--k2);color:var(--ink);border:0;border-radius:10px;padding:22px;width:min(780px,94vw);max-height:92vh}dialog.small{width:min(440px,94vw)}dialog::backdrop{background:#000a}dialog .field{width:100%}
+.view{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:20px}@media(max-width:640px){.view{grid-template-columns:minmax(0,1fr)}}
+#bd{display:grid;grid-template-columns:repeat(8,1fr);border-radius:4px;overflow:hidden}#bd div{aspect-ratio:1;background:#4d8a76}#bd .l{background:#e4ecd8}#bd .on{background:#e3c94a}#bd svg{width:100%;height:100%;display:block}.w{--pf:#fffdf2;--ps:#152a27;--pd:#4d8a76}.b{--pf:#17312d;--ps:#0a1513;--pd:#f5d547}
+#mv{max-height:350px;overflow:auto}#mv tr{cursor:pointer}#mv tr.on{background:var(--k4)}#mv td,#mv th{padding:3px 10px 3px 6px}
+#gate{max-width:380px;margin:12vh auto;padding:0 18px}#gate .field{width:100%}#gate .btn{width:100%;justify-content:center;margin-top:16px;min-height:46px}
+</style>
+</head>
+<body>
+<div id="gate" hidden></div>
+<div id="app" hidden>
+  <aside><b>Rookwrath admin</b><a href="#overview">Overview</a><a href="#cases">Cases <i id="open" hidden></i></a><a href="#players">Players</a><a href="#games">Games</a><a href="#logs">Logs</a><p id="who"></p></aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="art" hidden></div>
+<script src="/core.js"></script>
+<script src="/ranks.js"></script>
+<script src="/admin/admin.js"></script>
+</body>
+</html>
